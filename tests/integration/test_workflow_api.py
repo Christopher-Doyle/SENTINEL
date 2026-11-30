@@ -30,6 +30,9 @@ def test_full_demo_replay_produces_golden_incidents(authed: Any) -> None:
         ("medium", 63, ["ST-R004"]),
     ]
     assert all(i["is_demo"] and i["status"] == "open" for i in items)
+    # Distinct evidence events per incident (golden: R001 sofia 8 events, R004 burst 31 events).
+    assert [i["event_count"] for i in items[1:]] == [8, 31]
+    assert 8 <= items[0]["event_count"] <= 8 + 6 + 2
     stats = authed.get("/api/v1/stats/overview").json()
     assert stats["totals"]["events"] == 401 and stats["totals"]["active_incidents"] == 3
     assert stats["totals"]["critical_high_active"] == 2

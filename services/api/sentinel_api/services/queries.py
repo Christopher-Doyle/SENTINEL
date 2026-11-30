@@ -233,10 +233,18 @@ def get_detection(db: Session, detection_id: uuid.UUID) -> dict[str, Any]:
 
 def _incident_aggregates(db: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
     agg: dict[uuid.UUID, dict[str, Any]] = {
-        i: {"detection_count": 0, "rule_ids": set(), "actors": set(), "assets": set(), "ips": set()} for i in ids
+        i: {"detection_count": 0, "event_count": 0, "rule_ids": set(), "actors": set(), "assets": set(), "ips": set()}
+        for i in ids
     }
     if not ids:
         return agg
+    for inc_id, n_events in db.execute(
+        select(IncidentDetection.incident_id, func.count(func.distinct(DetectionEvent.event_id)))
+        .join(DetectionEvent, DetectionEvent.detection_id == IncidentDetection.detection_id)
+        .where(IncidentDetection.incident_id.in_(ids))
+        .group_by(IncidentDetection.incident_id)
+    ):
+        agg[inc_id]["event_count"] = int(n_events)
     for inc_id, rule_id, actor, asset, ip in db.execute(
         select(IncidentDetection.incident_id, Detection.rule_id, Detection.actor, Detection.asset, Detection.ip)
         .join(Detection, Detection.id == IncidentDetection.detection_id)
@@ -267,6 +275,7 @@ def incident_summary(inc: Incident, agg: dict[str, Any]) -> dict[str, Any]:
         "version": inc.version,
         "is_demo": inc.is_demo,
         "detection_count": agg["detection_count"],
+        "event_count": agg["event_count"],
         "rule_ids": sorted(agg["rule_ids"]),
         "actors": sorted(agg["actors"]),
         "assets": sorted(agg["assets"]),

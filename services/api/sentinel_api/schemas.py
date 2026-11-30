@@ -223,6 +223,7 @@ class IncidentSummary(Out):
     version: int
     is_demo: bool
     detection_count: int
+    event_count: int
     rule_ids: list[str]
     actors: list[str]
     assets: list[str]
