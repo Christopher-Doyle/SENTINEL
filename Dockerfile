@@ -38,5 +38,7 @@ EXPOSE 8740
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
     CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8740/health', timeout=2).status == 200 else 1)"]
 
-# Apply migrations (owner role) and then serve (least-privilege app role).
-CMD ["sh", "-c", "python -m sentinel_api.cli migrate && exec python -m sentinel_api.main"]
+# Serve with the least-privilege app role. Compose runs migrations in a separate
+# one-shot container; for a standalone `docker run`, setting MIGRATION_DATABASE_URL
+# migrates first (that container then holds owner credentials).
+CMD ["sh", "-c", "if [ -n \"${MIGRATION_DATABASE_URL:-}\" ]; then python -m sentinel_api.cli migrate; fi && exec python -m sentinel_api.main"]

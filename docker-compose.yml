@@ -24,19 +24,40 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  app:
+  # One-shot schema migration with the owner role. It exits when done, so the
+  # long-running app container never holds owner (superuser) credentials.
+  migrate:
     build: .
+    image: sentinel:0.1.0
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "sentinel_api.cli", "migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://sentinel_owner:${POSTGRES_PASSWORD}@db:5432/sentinel
+      DATABASE_URL: postgresql+psycopg://sentinel_app:${SENTINEL_APP_DB_PASSWORD}@db:5432/sentinel
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  app:
     image: sentinel:0.1.0
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       APP_ENV: ${APP_ENV:-demo}
       APP_HOST: 0.0.0.0
       APP_PORT: 8740
       DATABASE_URL: postgresql+psycopg://sentinel_app:${SENTINEL_APP_DB_PASSWORD}@db:5432/sentinel
-      MIGRATION_DATABASE_URL: postgresql+psycopg://sentinel_owner:${POSTGRES_PASSWORD}@db:5432/sentinel
       SENTINEL_ACCESS_TOKEN: ${SENTINEL_ACCESS_TOKEN:?run scripts/setup_env.py to create .env}
       ALLOWED_HOSTS: 127.0.0.1,localhost
       DEMO_MODE: ${DEMO_MODE:-true}
