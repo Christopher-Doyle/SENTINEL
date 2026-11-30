@@ -32,6 +32,10 @@ from sentinel_api.services.reports import md
         ("xwww.evil.example", "xwww[.]evil.example"),
         ("ftp://files.example/x", "ftp[:]//files.example/x"),
         ("HTTPS://EVIL.EXAMPLE", "HxxPS[:]//EVIL.EXAMPLE"),
+        # GFM autolinks bare e-mail addresses and mailto:/xmpp: values; an escaped "@" stops both.
+        ("liam.chen@example.com", r"liam.chen\@example.com"),
+        ("mailto:attacker@evil.example", r"mailto:attacker\@evil.example"),
+        ("xmpp:bot@evil.example/res", r"xmpp:bot\@evil.example/res"),
     ],
 )
 def test_md_escaping(raw: object, expected: str) -> None:

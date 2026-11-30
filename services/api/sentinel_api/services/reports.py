@@ -17,8 +17,9 @@ from sentinel_detector.lifecycle import mask_identifier, mask_ip
 from sentinel_detector.scoring import SCORE_DISCLAIMER
 
 # Characters active anywhere inside a CommonMark/GFM line. "(", ")" and "!" only matter
-# next to "[" / "]", which are escaped, so links and images cannot form.
-_MD_INLINE = re.compile(r"([\\`*_\[\]|~])")
+# next to "[" / "]", which are escaped, so links and images cannot form. "@" is escaped so
+# GFM cannot autolink e-mail addresses or mailto:/xmpp: values.
+_MD_INLINE = re.compile(r"([\\`*_\[\]|~@])")
 # No word boundaries: GFM autolinks also start after "_" or a digit ("foo_https://x").
 _SCHEME_SEP = re.compile(r"://")
 _HTTP = re.compile(r"(?i)(h)tt(ps?)(?=\[:\]//)")
