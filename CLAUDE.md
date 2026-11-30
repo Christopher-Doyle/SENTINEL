@@ -28,14 +28,22 @@ docs/                                 architecture, API, rules, threat model, se
 
 ## Commands (PowerShell, repo root)
 ```powershell
-python scripts/setup_env.py            # creates .env with random secrets (once)
+python scripts/bootstrap.py            # .venv + dev requirements + sentinel-dev.pth + npm ci + .env (if missing)
+python scripts/setup_env.py            # creates .env with random secrets (once; bootstrap calls it)
+docker compose up -d --build           # full stack: db -> one-shot migrate -> app on 127.0.0.1:8740
 docker compose up -d db                # Postgres 16 on 127.0.0.1:5433 (+ sentinel_test DB, sentinel_app role)
 .venv\Scripts\python -m sentinel_api.cli migrate
 .venv\Scripts\python -m sentinel_api.main          # API + built dashboard on http://127.0.0.1:8740
 .venv\Scripts\python -m pytest -q                  # backend tests (unit + integration)
 .venv\Scripts\ruff check services tests scripts; .venv\Scripts\mypy
 cd apps/dashboard; npm run lint; npm run typecheck; npm test; npm run build; npm run e2e
+cd apps/dashboard; npm run screenshots              # regenerates docs/screenshots/*.png from a real run
+.venv\Scripts\python -m sentinel_api.cli export-openapi docs/openapi.json   # CI fails if stale
+.venv\Scripts\python scripts/benchmark_pipeline.py --seeds 25              # wipes sentinel_test only
 ```
+E2E uses `scripts/e2e_server.py` on port 8741 against `sentinel_test` (a fixed test token; the
+`setup` project signs in once and stores `e2e/.auth/owner.json`, which is gitignored).
+Never read or print `.env`.
 The venv has a `sentinel-dev.pth` so `services/api` and `services/detector` are importable
 (created by `scripts/bootstrap.py`).
 
