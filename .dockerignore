@@ -1,0 +1,22 @@
+# Keep the build context small and free of secrets.
+.env
+.env.*
+!.env.example
+.git
+.github
+.venv
+.claude
+**/__pycache__
+**/*.pyc
+.mypy_cache
+.pytest_cache
+.ruff_cache
+data
+docs
+tests
+apps/dashboard/node_modules
+apps/dashboard/dist
+apps/dashboard/test-results
+apps/dashboard/playwright-report
+apps/dashboard/e2e
+*.log

@@ -43,11 +43,12 @@ services:
       RETENTION_DAYS: ${RETENTION_DAYS:-30}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATA_DIR: /data
+      LOCAL_IMPORTS_DIR: /app/fixtures/imports
     ports:
       - "127.0.0.1:${APP_PORT:-8740}:8740"
     volumes:
       - appdata:/data
-      - ./fixtures/imports:/data/imports:ro
+      - ./fixtures/imports:/app/fixtures/imports:ro
     read_only: true
     tmpfs:
       - /tmp
