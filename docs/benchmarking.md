@@ -64,8 +64,8 @@ events, with no duplicates or rejections.
   Expect different numbers on other hardware, and with the database on another host.
 - The synthetic scenario is small and bursty, so most of the time goes on per-batch database work.
   Production telemetry would have a different mix of event types, keys and rule hits.
-- The import API adds request parsing and upload limits on top of this path (10 MB per file and
-  10 imports per minute by default), so end-to-end import throughput is lower.
+- The import API adds request parsing and upload limits on top of this path (25 MB per file and
+  10 imports per minute by default). End-to-end import throughput has not been measured.
 
 ## Determinism
 
