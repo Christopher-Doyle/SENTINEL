@@ -1,5 +1,5 @@
 import { AlertTriangle, FlaskConical, Inbox, RefreshCw } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { ApiError } from '../api/client';
 import type { Severity, Status } from '../api/types';
 import { STATUS_LABEL } from '../lib/format';
@@ -60,7 +60,8 @@ export function Panel({
   id?: string;
   className?: string;
 }) {
-  const headingId = id ? `${id}-title` : undefined;
+  const autoId = useId();
+  const headingId = title === undefined ? undefined : id ? `${id}-title` : autoId;
   return (
     <section className={`panel ${className ?? ''}`} aria-labelledby={headingId} id={id}>
       {title !== undefined && (
