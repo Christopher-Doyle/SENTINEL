@@ -172,7 +172,7 @@ export function SignalTrace({ series, bucketSeconds }: { series: SeriesPoint[]; 
     <ChartFrame summary={summary} table={table} legend={legend}>
       <div style={{ height: 260 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap={1}>
+          <ComposedChart accessibilityLayer={false} data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap={1}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--live)" stopOpacity={0.28} />
@@ -248,7 +248,7 @@ export function RuleBars({ data }: { data: { rule_id: string; rule_name: string;
     <ChartFrame summary={summary} table={table}>
       <div style={{ height: Math.max(120, data.length * 38 + 16) }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 8, right: 24, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ top: 8, right: 24, bottom: 0, left: 8 }}>
             <XAxis type="number" hide allowDecimals={false} />
             <YAxis
               type="category"
