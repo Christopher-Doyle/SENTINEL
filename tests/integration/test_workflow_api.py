@@ -173,8 +173,9 @@ def test_reports_are_masked_by_default_and_escape_content(authed: Any) -> None:
     md = authed.get(f"/api/v1/incidents/{inc_id}/report", params={"format": "md"})
     assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
     assert "attachment" in md.headers["content-disposition"]
-    assert "liam.chen" not in md.text and "203.0.113.66" not in md.text and "203\\.0\\.113\\.x" in md.text
-    assert "ST\\-R002" in md.text and "Why this severity" in md.text
+    assert "liam.chen" not in md.text and "203.0.113.66" not in md.text and "203.0.113.x" in md.text
+    assert "ST-R002" in md.text and "Why this severity" in md.text
+    assert "<" not in md.text  # evidence can never inject raw HTML (it is entity-encoded)
     js = authed.get(f"/api/v1/incidents/{inc_id}/report", params={"format": "json"}).json()
     assert js["masked"] is True and js["data_origin"] == "synthetic demonstration data"
     assert len(js["detections"]) == 3 and all(d["evidence"] for d in js["detections"])

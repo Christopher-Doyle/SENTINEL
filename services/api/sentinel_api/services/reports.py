@@ -16,16 +16,32 @@ from sentinel_api.config import VERSION
 from sentinel_detector.lifecycle import mask_identifier, mask_ip
 from sentinel_detector.scoring import SCORE_DISCLAIMER
 
-_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|>~])")
+# Characters active anywhere inside a CommonMark/GFM line. "(", ")" and "!" only matter
+# next to "[" / "]", which are escaped, so links and images cannot form.
+_MD_INLINE = re.compile(r"([\\`*_\[\]|~])")
+_URL_SCHEME = re.compile(r"(?i)\b(h)tt(ps?)://")
+_WWW = re.compile(r"(?i)\b(www)\.")
+# Block markers that only matter when the value starts a line.
+_MD_LINE_START = re.compile(r"^(\s*)(\d{1,9})?([-+#>]|(?<=\d)[.)])(?=\s|$)")
 
 
 def md(value: Any) -> str:
-    """Escape untrusted text for safe inclusion in Markdown."""
+    """Escape untrusted text for safe inline use in Markdown (table cells, list items, headings).
+
+    Raw HTML is neutralised by entity-encoding, newlines are collapsed so a value can
+    never start a new block, and every inline-active character is escaped.
+    """
     if value is None:
         return "-"
     text = str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     text = " ".join(text.split())  # no line breaks: keeps tables and lists intact
-    return _MD_SPECIAL.sub(r"\\\1", text)
+    text = _MD_INLINE.sub(r"\\\1", text)
+    # Defang URLs (SOC convention) so GFM extended autolinks cannot make hostile links clickable.
+    # Runs after escaping: the inserted "[:]" / "[.]" cannot form links without a definition.
+    text = _URL_SCHEME.sub(lambda m: f"{m.group(1)}xx{m.group(2)}[:]//", text)
+    text = _WWW.sub(r"\1[.]", text)
+    text = _MD_LINE_START.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}\\{m.group(3)}", text)
+    return text
 
 
 def _fmt_time(value: Any) -> str:
