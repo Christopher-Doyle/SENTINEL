@@ -296,3 +296,11 @@ def test_replay_respects_demo_mode_and_storage_cap(authed: Any, monkeypatch: pyt
     monkeypatch.setattr(settings, "max_stored_events", 0)
     resp = authed.post("/api/v1/replay/start", json=body)
     assert resp.status_code == 503 and "storage limit" in resp.json()["error"]["message"]
+
+
+def test_search_treats_sql_wildcards_literally(authed: Any) -> None:
+    run_replay(authed, "process-burst")
+    assert incidents(authed, q="burst")
+    for wildcard in ("%", "_", "%%", "\\"):
+        assert incidents(authed, q=wildcard) == [], wildcard
+        assert authed.get("/api/v1/events", params={"q": wildcard}).json()["items"] == [], wildcard
