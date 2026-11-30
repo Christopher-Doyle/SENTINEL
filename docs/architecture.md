@@ -24,7 +24,7 @@ Related documents: [detection-rules.md](detection-rules.md), [api.md](api.md), [
 | Runtime | `services/runtime.py` | In-process bounded queues, import worker, pipeline worker, replay engine, maintenance loop, restart recovery. |
 | Workflow | `services/workflow.py` | Incident PATCH (state machine + optimistic versioning), rule seeding/update/dry-run, purge. |
 | Read side | `services/queries.py`, `services/stats.py` | List/detail queries, cursor pagination, timeline assembly, dashboard aggregates. |
-| Reports | `services/reports.py` | Markdown/JSON incident export with masking and Markdown escaping/defanging. |
+| Reports | `services/reports.py` | Markdown/JSON incident export with masking (pseudonyms keyed by a per-install secret salt from `AccessToken.mask_salt`) and Markdown escaping/defanging. |
 | Audit / outbox | `services/audit.py` | `audit()` rows, `publish()` outbox rows for SSE, stream pruning. |
 | CLI | `cli.py` | `migrate`, `seed`, `purge`, `maintenance`, `export-openapi`. |
 | Dashboard | `apps/dashboard/` | React 19 + TypeScript + Vite SPA (Recharts, lucide-react). Built into `apps/dashboard/dist` and served by the API. |
@@ -238,7 +238,10 @@ Data lifecycle:
   polls `stream_event WHERE id > position` (100 rows per poll; 1 s idle interval, 0.05 s while rows
   arrive), sends `: ping` comments every 15 s, re-validates the session every 60 s and ends with a
   `stream.unauthorized` message if it is no longer valid. Live clients are capped at
-  `MAX_SSE_CLIENTS` (503 otherwise).
+  `MAX_SSE_CLIENTS`: the handler answers 503 (`Retry-After: 10`) when the cap is already reached,
+  and the generator decides admission again where the check and the increment of
+  `runtime.sse_clients` run with no `await` between them, so concurrent opens cannot exceed the cap.
+  A stream refused there receives `retry: 10000` and a `stream.busy` message and is closed.
 * **Resync.** A reconnecting client sends `Last-Event-ID` (or `?cursor=`). If the cursor is
   older than the oldest retained row (`< min_id - 1`) or newer than the newest (`> max_id`), the
   server sends `stream.resync` with the current cursor and the client reloads its snapshots.
@@ -265,8 +268,10 @@ Single owner, no user accounts (`security.py`, `routers/session.py`).
 3. **Reads** depend on `SessionDep` (`require_session`): cookie looked up by hash; revoked or
    expired sessions get 401.
 4. **Mutations** depend on `MutationDep` (`require_csrf`):
-   * `Origin` header, if present, must be in `ALLOWED_ORIGINS` or have a host in `ALLOWED_HOSTS`
-     (403 otherwise; a missing `Origin` is accepted);
+   * `Origin` header, if present, must be an exact `ALLOWED_ORIGINS` entry or be the request's
+     own origin: same scheme, and `host:port` equal to the `Host` header (already validated against
+     `ALLOWED_HOSTS` by `TrustedHostMiddleware`). Another port or scheme on the same host, or
+     `null`, gets 403. A missing `Origin` is accepted; the CSRF token is still required;
    * `X-CSRF-Token` header must equal the `sentinel_csrf` cookie (double submit) **and** hash to
      the session's stored `csrf_hash` (403 otherwise).
 5. **Sign-out** `DELETE /api/v1/session` sets `revoked=true` and clears cookies.
@@ -289,16 +294,16 @@ Environment variables (case-insensitive; also read from `.env`), from `config.py
 | `APP_HOST` | `127.0.0.1` | Non-loopback requires `SENTINEL_ACCESS_TOKEN`. |
 | `APP_PORT` | `8740` | 1-65535 |
 | `DATABASE_URL` | `postgresql+psycopg://sentinel_app:change-me@127.0.0.1:5433/sentinel` | Runtime (least-privilege) connection. |
-| `MIGRATION_DATABASE_URL` | unset | Owner connection used by `cli migrate`; falls back to `DATABASE_URL`. |
+| `MIGRATION_DATABASE_URL` | unset | Owner connection used by `cli migrate`; falls back to `DATABASE_URL`. In the image, `CMD` migrates before serving only when it is set. Compose gives it to the `migrate` service only. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
-| `DEMO_MODE` | `true` | Reported by `/api/v1/system`; no behaviour depends on it. |
+| `DEMO_MODE` | `true` | When `false`, `POST /api/v1/replay/start` is refused with 403. Also reported by `/api/v1/system`. The CLI `seed` command does not check it. |
 | `DATA_DIR` | `./data` | Holds `uploads/` and (by default) `imports/`. |
 | `LOCAL_IMPORTS_DIR` | unset -> `DATA_DIR/imports` | Directory offered for local imports (read-only use). Created at start only when unset. |
 | `RETENTION_DAYS` | `30` | 1-3650 |
-| `SENTINEL_ACCESS_TOKEN` | unset | Secret, min 24 chars; generated per run on loopback if unset. |
+| `SENTINEL_ACCESS_TOKEN` | unset | Secret, min 24 chars; generated per run on loopback if unset. Also keys report pseudonyms, so changing it changes them. |
 | `SESSION_TTL_MINUTES` | `480` | 5-10080 |
 | `COOKIE_SECURE` | `false` | Also enables HSTS. |
-| `ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | CSV; Host header allow-list and Origin host allow-list. |
+| `ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | CSV; Host header allow-list. A mutation's `Origin` must match the validated `Host` (scheme, host and port). |
 | `ALLOWED_ORIGINS` | empty | CSV of exact origins additionally accepted for mutations. |
 | `MAX_UPLOAD_MB` | `25` | 1-25 |
 | `MAX_ROWS_PER_IMPORT` | `200000` | 1-1,000,000 |
@@ -306,17 +311,20 @@ Environment variables (case-insensitive; also read from `.env`), from `config.py
 | `BATCH_SIZE` | `500` | 1-500 |
 | `MAX_QUEUE_EVENTS` | `10000` | 500-100,000 |
 | `MAX_PENDING_IMPORTS` | `4` | 1-32 |
-| `MAX_STORED_EVENTS` | `2000000` | >= 1000; imports refused with 503 above it (replays are not checked). |
+| `MAX_STORED_EVENTS` | `2000000` | >= 1000; imports and replay starts refused with 503 at or above it. |
 | `MAX_SSE_CLIENTS` | `16` | 1-256 |
 | `BUILD_SHA` | `dev` | Reported by health endpoints. |
 
 Compose-only variables: `POSTGRES_PASSWORD`, `SENTINEL_APP_DB_PASSWORD`, `DB_PORT` (default
-5433). Dashboard dev server: `SENTINEL_API` (proxy target, default `http://127.0.0.1:8740`).
+5433). Dashboard dev server: `SENTINEL_API` (proxy target, default `http://127.0.0.1:8740`). The
+`/api` proxy keeps `changeOrigin: false`, so the forwarded `Host` (`127.0.0.1:5173`) matches the
+browser's `Origin` and mutations pass the same-origin check (`apps/dashboard/vite.config.ts`).
 `scripts/setup_env.py` creates `.env` with random secrets.
 
 ## 7. Deployment
 
-`docker-compose.yml` defines two services; both publish ports on `127.0.0.1` only.
+`docker-compose.yml` defines three services: `db`, a one-shot `migrate` and the long-running `app`.
+The two that publish ports (`db`, `app`) bind them to `127.0.0.1` only.
 
 * **db**: `postgres:16-alpine`, `127.0.0.1:${DB_PORT:-5433}:5432`, volume `pgdata`,
   `no-new-privileges`. `POSTGRES_USER=sentinel_owner` owns the schema. On first start
@@ -324,14 +332,21 @@ Compose-only variables: `POSTGRES_PASSWORD`, `SENTINEL_APP_DB_PASSWORD`, `DB_POR
   NOCREATEROLE, NOINHERIT), creates `sentinel_test`, revokes `CREATE` on `public` from `PUBLIC`
   and sets default privileges so tables created by the owner grant `SELECT/INSERT/UPDATE/DELETE`
   to `sentinel_app`.
-* **app**: built from the multi-stage `Dockerfile` (Node 22 builds the dashboard; Python 3.12-slim
-  runtime). Runs as system user `sentinel` (uid 10001), `read_only: true` root filesystem,
-  `tmpfs: /tmp`, `cap_drop: ALL`, `no-new-privileges`, volume `appdata` at `/data`, and
-  `./fixtures/imports` mounted read-only as `LOCAL_IMPORTS_DIR`. Published on
+* **migrate**: builds the image from the multi-stage `Dockerfile` (`build: .`, tagged
+  `sentinel:0.1.0`; Node 22 builds the dashboard, Python 3.12-slim is the runtime),
+  `restart: "no"`, started once `db` is healthy. It
+  runs `python -m sentinel_api.cli migrate` with `MIGRATION_DATABASE_URL` (the owner role) and
+  exits. It has the same container hardening as `app` and publishes no ports.
+* **app**: runs the same `sentinel:0.1.0` image. It starts only after `migrate` has exited successfully
+  (`condition: service_completed_successfully`) and receives only `DATABASE_URL` (`sentinel_app`),
+  never `MIGRATION_DATABASE_URL`. Runs as system user `sentinel` (uid 10001), `read_only: true`
+  root filesystem, `tmpfs: /tmp`, `cap_drop: ALL`, `no-new-privileges`, volume `appdata` at
+  `/data`, and `./fixtures/imports` mounted read-only as `LOCAL_IMPORTS_DIR`. Published on
   `127.0.0.1:${APP_PORT:-8740}`; inside the container it binds `0.0.0.0`, which is allowed because
   `SENTINEL_ACCESS_TOKEN` is required by compose.
-* **Start-up**: `CMD` runs `python -m sentinel_api.cli migrate` (with `MIGRATION_DATABASE_URL`,
-  the owner role) and then `python -m sentinel_api.main` (with `DATABASE_URL`, `sentinel_app`).
+* **Start-up**: the image `CMD` runs `python -m sentinel_api.cli migrate` first only if
+  `MIGRATION_DATABASE_URL` is set, then `python -m sentinel_api.main` (with `DATABASE_URL`,
+  `sentinel_app`). Under Compose the variable is unset in `app`, so it only serves.
   The migration grants table privileges to `sentinel_app` and revokes `UPDATE/DELETE/TRUNCATE`
   on `audit_log`, `UPDATE/TRUNCATE` on `incident_action` and `event`, and everything except
   `SELECT` on `alembic_version`. Triggers additionally block `UPDATE` on `event` and
@@ -339,8 +354,10 @@ Compose-only variables: `POSTGRES_PASSWORD`, `SENTINEL_APP_DB_PASSWORD`, `DB_POR
 * **Health**: Docker `HEALTHCHECK` calls `GET /health`; `GET /health/ready` checks the
   database and worker state.
 
-Note: the compose file passes `MIGRATION_DATABASE_URL` (owner credentials) to the app container
-for the start-up migration, so the owner password is present in the running app's environment.
+Note: `sentinel_owner` is the postgres image's `POSTGRES_USER`, which is a superuser. Keeping it
+out of the serving container is what protects the append-only triggers. A standalone
+`docker run` of the image with `MIGRATION_DATABASE_URL` set migrates in the serving container,
+which then holds the owner credentials (threat model R3).
 
 Local (non-Docker) run: see `CLAUDE.md` / `README.md` (`docker compose up -d db`,
 `python -m sentinel_api.cli migrate`, `python -m sentinel_api.main`).
@@ -362,12 +379,17 @@ Local (non-Docker) run: see `CLAUDE.md` / `README.md` (`docker compose up -d db`
   response schemas. `hooks/useApi.ts` runs a fetcher with an `AbortController` per dependency
   change, keeps stale data visible on reload and exposes `reload`/`setData`.
 * **Live refresh** - `hooks/useLiveStream.ts`: one `EventSource('/api/v1/stream')` per app,
-  shared through `LiveStreamContext`. It reconnects after 5 s if the browser gives up, and
-  treats `stream.unauthorized` as sign-out. `useLiveRefresh(types, reload, throttleMs)` re-fetches
+  shared through `LiveStreamContext`. It reconnects after 5 s if the browser gives up, treats
+  `stream.unauthorized` as sign-out, and shows the stream as offline on `stream.busy` (the
+  browser retries after the server's 10 s `retry`). `useLiveRefresh(types, reload, throttleMs)` re-fetches
   a page snapshot (throttled) when a matching event type or `stream.resync` arrives; pushed
   payloads are not used as the source of truth. The incident detail page instead shows a
   "changed elsewhere" banner when `incident.updated` carries a newer version, rather than
   swapping content under the analyst.
+* **Events filters** - `pages/Events.tsx` keeps every filter in the URL query (`kind`, `actor`,
+  `asset`, `ip` for source IP, `origin`, `source` for a single source, `range`, `q`). `range` is
+  `15m`, `1h`, `24h` or `7d` and is turned into `since` when the query runs, so a reload moves the
+  window forward; `source` is sent as `source_id`.
 * **Rendering rules** - untrusted strings are rendered as text (no `dangerouslySetInnerHTML`);
   charts (`components/charts.tsx`, Recharts) have table alternatives.
 * **Tests** - Vitest + Testing Library (`*.test.ts(x)`), Playwright end-to-end, security and
