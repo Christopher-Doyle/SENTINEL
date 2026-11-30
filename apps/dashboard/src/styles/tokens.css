@@ -19,7 +19,7 @@
   --text: #e6edf5;
   --text-2: #b9c6d6;
   --muted: #9aa8ba;
-  --faint: #6f7f93;
+  --faint: #8494a8; /* >= 4.5:1 on --surface-3 */
 
   /* accent */
   --accent: #14a396;
@@ -30,14 +30,14 @@
   --live-wash: rgb(56 189 248 / 0.12);
 
   /* severity (never used for decoration) */
-  --sev-critical: #f0565a;
+  --sev-critical: #ff7276;
   --sev-high: #f28a3c;
   --sev-medium: #e3b341;
-  --sev-low: #7d93ae;
-  --sev-critical-wash: rgb(240 86 90 / 0.14);
+  --sev-low: #8fa3bc;
+  --sev-critical-wash: rgb(255 114 118 / 0.13);
   --sev-high-wash: rgb(242 138 60 / 0.14);
   --sev-medium-wash: rgb(227 179 65 / 0.13);
-  --sev-low-wash: rgb(125 147 174 / 0.16);
+  --sev-low-wash: rgb(143 163 188 / 0.14);
 
   /* status */
   --ok: #3fb68b;
@@ -84,7 +84,7 @@
   --text: #121a23;
   --text-2: #2e3b4a;
   --muted: #536173;
-  --faint: #6d7a8b;
+  --faint: #5d6a7b; /* >= 4.5:1 on --surface-3 */
   --accent: #0b7f75;
   --accent-strong: #0a6d65;
   --accent-ink: #ffffff;
