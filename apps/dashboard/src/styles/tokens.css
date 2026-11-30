@@ -1,0 +1,104 @@
+/*
+ * SENTINEL design tokens.
+ * Dark SOC workstation: charcoal surfaces, teal as the single interactive accent,
+ * cyan reserved for "live" signals, and warm hues reserved strictly for severity.
+ */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #0b1016;
+  --bg-sunken: #080c11;
+  --surface-1: #111922;
+  --surface-2: #17212c;
+  --surface-3: #1e2a37;
+  --line: #233140;
+  --line-strong: #2f4052;
+
+  /* text */
+  --text: #e6edf5;
+  --text-2: #b9c6d6;
+  --muted: #9aa8ba;
+  --faint: #6f7f93;
+
+  /* accent */
+  --accent: #14a396;
+  --accent-strong: #2cc4b5;
+  --accent-ink: #04201d;
+  --accent-wash: rgb(20 163 150 / 0.14);
+  --live: #38bdf8;
+  --live-wash: rgb(56 189 248 / 0.12);
+
+  /* severity (never used for decoration) */
+  --sev-critical: #f0565a;
+  --sev-high: #f28a3c;
+  --sev-medium: #e3b341;
+  --sev-low: #7d93ae;
+  --sev-critical-wash: rgb(240 86 90 / 0.14);
+  --sev-high-wash: rgb(242 138 60 / 0.14);
+  --sev-medium-wash: rgb(227 179 65 / 0.13);
+  --sev-low-wash: rgb(125 147 174 / 0.16);
+
+  /* status */
+  --ok: #3fb68b;
+  --warn: #e3b341;
+  --bad: #f0565a;
+
+  /* type */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-kpi: 2rem;
+
+  /* geometry */
+  --radius-s: 4px;
+  --radius: 6px;
+  --radius-l: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --sidebar-w: 232px;
+  --topbar-h: 56px;
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-strong);
+  --shadow-pop: 0 18px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+/* Optional light theme (toggle in the top bar); dark remains the default. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-sunken: #e8ecf1;
+  --surface-1: #ffffff;
+  --surface-2: #f6f8fa;
+  --surface-3: #eceff3;
+  --line: #dbe1e8;
+  --line-strong: #c3ccd7;
+  --text: #121a23;
+  --text-2: #2e3b4a;
+  --muted: #536173;
+  --faint: #6d7a8b;
+  --accent: #0b7f75;
+  --accent-strong: #0a6d65;
+  --accent-ink: #ffffff;
+  --accent-wash: rgb(11 127 117 / 0.1);
+  --live: #0278b8;
+  --live-wash: rgb(2 120 184 / 0.1);
+  --sev-critical: #c8262c;
+  --sev-high: #c25a0e;
+  --sev-medium: #8f6a00;
+  --sev-low: #50627a;
+  --sev-critical-wash: rgb(200 38 44 / 0.1);
+  --sev-high-wash: rgb(194 90 14 / 0.1);
+  --sev-medium-wash: rgb(143 106 0 / 0.1);
+  --sev-low-wash: rgb(80 98 122 / 0.1);
+  --ok: #1d8a62;
+  --shadow-pop: 0 18px 48px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.1);
+}
