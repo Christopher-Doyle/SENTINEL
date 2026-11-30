@@ -32,6 +32,13 @@ Release preparation found and fixed four bugs, each with a regression test or a 
   clone.
 - Tests read the developer's `.env`.
 
+## Working conventions
+
+- **Commits:** commit each small, coherent unit of work, so the history has at least 80 commits in
+  total (owner requirement; 86 at v0.1.0). Each commit builds and passes its relevant tests, and uses
+  a Conventional Commits message. Don't pad with trivial commits.
+- **Branch:** commits go to local `main`. Pushing to GitHub needs the owner's approval.
+
 ## Waiting on the owner
 
 1. **Push to `origin main`.** Pushing from this session was blocked by the local permission
