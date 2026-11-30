@@ -190,6 +190,13 @@ async def stream(
             return lookup_session(db, session_token) is not None
 
     async def generator() -> AsyncIterator[str]:
+        # Admission is decided here, where check and increment run with no await in
+        # between (atomic on the event loop). The handler's earlier check gives the
+        # common case a clean 503, but concurrent opens can all pass it together.
+        if runtime.sse_clients >= runtime.settings.max_sse_clients:
+            yield "retry: 10000\n\n"
+            yield 'data: {"type":"stream.busy","payload":{}}\n\n'
+            return
         runtime.sse_clients += 1
         try:
             low, high = await asyncio.to_thread(bounds)

@@ -54,6 +54,11 @@ export function useLiveStreamSource(enabled: boolean): LiveStream {
         } catch {
           return;
         }
+        if (msg.type === 'stream.busy') {
+          // Connection limit reached; the server closes and the browser retries in 10s.
+          setState('offline');
+          return;
+        }
         setState('live');
         setLast(Date.now());
         if (msg.type === 'stream.unauthorized') {
