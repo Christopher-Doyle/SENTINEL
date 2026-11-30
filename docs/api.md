@@ -21,7 +21,7 @@ ReDoc are disabled.
 | --- | --- | --- |
 | none | - | Public. |
 | session | `SessionDep` | Valid `sentinel_session` cookie (not expired, not revoked); otherwise 401. |
-| session + CSRF | `MutationDep` | Session, plus `X-CSRF-Token` header equal to the `sentinel_csrf` cookie and matching the session's stored hash, plus an allowed `Origin` if the header is present; otherwise 403. |
+| session + CSRF | `MutationDep` | Session, plus `X-CSRF-Token` header equal to the `sentinel_csrf` cookie and matching the session's stored hash; otherwise 403. If an `Origin` header is present it must be an exact `ALLOWED_ORIGINS` entry or the request's own origin (same scheme, and `host:port` equal to the `Host` header); another port, another scheme or `null` gets 403. |
 
 See [architecture.md](architecture.md#5-authentication-session-and-csrf) for the flow.
 
@@ -74,7 +74,9 @@ Exceeding a limit returns 429 with `Retry-After`.
 
 Other mutations (replay control, purge, sign-out) have no rate limiter. Separate capacity checks:
 import queue full -> 429; pipeline saturated (`pending events >= MAX_QUEUE_EVENTS`) -> 503;
-stored events `>= MAX_STORED_EVENTS` (imports only) -> 503; SSE clients `>= MAX_SSE_CLIENTS` -> 503.
+stored events `>= MAX_STORED_EVENTS` (imports and replay start) -> 503; SSE clients
+`>= MAX_SSE_CLIENTS` -> 503 (or, if concurrent opens race past that check, a `stream.busy` message;
+see [Server-Sent Events](#server-sent-events)).
 
 ## Routes
 
@@ -85,9 +87,9 @@ stored events `>= MAX_STORED_EVENTS` (imports only) -> 503; SSE clients `>= MAX_
 | GET | `/health` | none | Liveness. `{status: "ok", version, build_sha}` | - |
 | GET | `/health/ready` | none | Readiness: DB ping (5 s timeout) and worker status. `{status: "ready"\|"degraded", version, build_sha, checks: {database, worker}, queue_depth_events, uptime_seconds}` | 503 when degraded |
 | GET | `/api/v1/stats/overview` | session | Dashboard aggregates. Query `range` = `1h` (1-min buckets), `24h` (30-min), `7d` (6-h); default `1h`. Returns `totals`, `active_incidents_by_severity`, `incidents_by_status`, `detections_by_severity`, `detections_by_rule`, `series`, `recent_incidents`, `recent_detections`, `ingestion`, runtime info | 401 |
-| GET | `/api/v1/system` | session | Effective non-secret configuration: version, bind/loopback, `demo_mode`, `retention_days`, `limits`, `auth` (mode, whether the token was generated), `runtime` (worker status, queue depth, counters, SSE clients), `privacy` flags | 401 |
+| GET | `/api/v1/system` | session | Effective non-secret configuration: version, bind/loopback, `demo_mode` (when false, replay start is refused), `retention_days`, `limits`, `auth` (mode, whether the token was generated), `runtime` (worker status, queue depth, counters, SSE clients), `privacy` flags | 401 |
 | GET | `/api/v1/audit` | session | Append-only audit log, newest first. Query `limit` 1-200 (50), `offset` 0-100000, `action` (exact match). `{items: [{id, created_at, actor, action, target_type, target_id, details, correlation_id}], total}` | 401 |
-| GET | `/api/v1/stream` | session | Server-Sent Events, see [below](#server-sent-events). Query `cursor` (int >= 0) or header `Last-Event-ID` | 401, 503 too many clients |
+| GET | `/api/v1/stream` | session | Server-Sent Events, see [below](#server-sent-events). Query `cursor` (int >= 0) or header `Last-Event-ID` | 401, 503 too many clients (`Retry-After: 10`) |
 
 ### Session (`routers/session.py`)
 
@@ -108,7 +110,7 @@ stored events `>= MAX_STORED_EVENTS` (imports only) -> 503; SSE clients `>= MAX_
 | GET | `/api/v1/sources/imports/{job_id}` | session | Job plus up to 200 rejected rows `{..., rejects: [{line_no, field, reason, excerpt}], rejects_truncated}` | 404 |
 | GET | `/api/v1/sources` | session | Up to 200 sources with `event_count`: `[{id, kind, label, authorised, is_demo, created_at, event_count}]` | 401 |
 | GET | `/api/v1/replay` | session | `{current: ReplayOut\|null, recent: [ReplayOut] (10), scenarios: [{id, title, description, duration_minutes}]}`; `ReplayOut` = `replay_id, status, scenario, seed, speed, events_total, events_emitted, started_at, finished_at, error` | 401 |
-| POST | `/api/v1/replay/start` | session + CSRF | Body `{scenario: "full-demo"\|"credential-attack"\|"process-burst"\|"baseline" = "full-demo", seed: 0..2^31-1 = 42, speed: 0.1..100 = 2.0}`. **202** `{replay_id, status: "running"}` | 409 replay already running, 503 saturated |
+| POST | `/api/v1/replay/start` | session + CSRF | Body `{scenario: "full-demo"\|"credential-attack"\|"process-burst"\|"baseline" = "full-demo", seed: 0..2^31-1 = 42, speed: 0.1..100 = 2.0}`. **202** `{replay_id, status: "running"}` | 403 `DEMO_MODE=false`, 409 replay already running, 503 saturated or storage limit (`MAX_STORED_EVENTS`) |
 | POST | `/api/v1/replay/stop` | session + CSRF | **202** `{replay_id, status: "stopped"}` | 409 no replay running |
 | POST | `/api/v1/replay/pause` | session + CSRF | **202** `{replay_id, status: "paused"}` | 409 |
 | POST | `/api/v1/replay/resume` | session + CSRF | **202** `{replay_id, status: "running"}` | 409 |
@@ -127,10 +129,15 @@ stored events `>= MAX_STORED_EVENTS` (imports only) -> 503; SSE clients `>= MAX_
 | PATCH | `/api/v1/incidents/{incident_id}` | session + CSRF (mutation limiter) | Body `{version (required), status?, assignee?, note? (<= 4000), resolution?}`. Status changes must follow the state machine; `resolved` needs `resolution` and `note`; `reopened` needs `note`; assignee is NFKC-normalised, case-folded, `[a-z0-9][a-z0-9._@-]{0,63}`, empty string unassigns; a resolved incident must be reopened before reassigning. Writes `incident_action` and `audit_log`. Returns `IncidentDetail` | 400 nothing to change, 404, 409 version mismatch (`current_version`), 422 transition/resolution/note rules |
 | GET | `/api/v1/incidents/{incident_id}/report` | session | Download report. Query `format` = `md` (default, `text/markdown`) \| `json`; `mask` = `true` (default) \| `false`. `Content-Disposition: attachment; filename="sentinel-incident-<id8>.<ext>"`. Writes an `audit_log` `report.exported` row | 404 |
 
-Masked reports replace actor/asset values with stable pseudonyms (`ab***#1a2b3c`), IPv4 with
-`a.b.c.x` and IPv6 with the /48 network, replace titles and rationales, drop free-text event
-data and non-numeric observations, and omit notes. All interpolated Markdown values are escaped
-and URLs defanged (`services/reports.py`).
+Masked reports replace actor, asset and assignee values with pseudonyms (`ab***#1a2b3c`), IPv4
+with `a.b.c.x` and IPv6 with the /48 network, replace titles and rationales, drop free-text event
+data and non-numeric observations, and omit notes. The 6 hex digits come from SHA-256 over a
+per-install secret salt (`AccessToken.mask_salt`, derived from the owner token's hash) and the
+value, so they cannot be reproduced by hashing guessed names. Pseudonyms are stable while the
+owner token stays the same; rotating `SENTINEL_ACCESS_TOKEN`, or restarting with a token generated
+at start-up, changes them. All interpolated Markdown values are escaped,
+every `://` becomes `[:]//` (with `http`/`https` turned into `hxxp`/`hxxps`) and every `www.`
+becomes `www[.]` (`services/reports.py`).
 
 ### Rules
 
@@ -172,6 +179,7 @@ Message types:
 | `stream.hello` | stream endpoint, on connect without cursor | null | `{cursor}` |
 | `stream.resync` | stream endpoint, cursor outside retained range | null | `{reason, cursor}` |
 | `stream.unauthorized` | stream endpoint, session no longer valid (checked every 60 s); stream then ends | - | `{}` (no `id`) |
+| `stream.busy` | stream endpoint, connection cap reached when the stream starts; preceded by `retry: 10000` and the stream then ends, so the browser reconnects after 10 s | - | `{}` (no `id`) |
 | `ingest.batch` | pipeline, every processed batch | import job, replay or source ID | `{accepted, duplicates, rejected, is_demo, import_job_id, replay_id}` |
 | `import.status` | import queued/running/finished | import job ID | `{status, filename, ...counters when finished}` |
 | `replay.status` | replay start/pause/resume/stop/finish | replay ID | `{status, scenario, total \| emitted}` |
