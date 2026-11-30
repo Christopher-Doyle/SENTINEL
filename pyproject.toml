@@ -1,0 +1,44 @@
+[project]
+name = "sentinel"
+version = "0.1.0"
+description = "Explainable, local-first security event detection and incident triage lab."
+requires-python = ">=3.12"
+license = "MIT"
+
+[tool.pytest.ini_options]
+pythonpath = ["services/api", "services/detector"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "db: requires the PostgreSQL test database (TEST_DATABASE_URL)",
+]
+filterwarnings = [
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated","error::DeprecationWarning:sentinel_api.*", "error::DeprecationWarning:sentinel_detector.*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["services/api", "services/detector", "tests"]
+extend-exclude = ["apps", "services/api/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF", "N", "ASYNC"]
+ignore = ["S101", "B008", "RUF001", "RUF002", "RUF003", "S608", "SIM105", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311", "S603", "S607", "N802"]
+"scripts/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = ["services/api", "services/detector"]
+packages = ["sentinel_api", "sentinel_detector"]
+strict = true
+warn_unused_ignores = false
+disallow_untyped_decorators = false
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["sentinel_detector.rules"]
+disallow_untyped_defs = false
+check_untyped_defs = true

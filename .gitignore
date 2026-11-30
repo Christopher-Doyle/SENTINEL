@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+# Node
+node_modules/
+apps/dashboard/dist/
+apps/dashboard/coverage/
+apps/dashboard/test-results/
+apps/dashboard/playwright-report/
+apps/dashboard/blob-report/
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Local data (never commit real telemetry)
+data/
+*.sqlite
+*.db
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

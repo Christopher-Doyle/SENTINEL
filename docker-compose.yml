@@ -1,0 +1,61 @@
+# SENTINEL local stack. All ports bind to 127.0.0.1 only (never exposed publicly).
+# Quick start: `python scripts/setup_env.py` then `docker compose up --build`.
+name: sentinel
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sentinel
+      POSTGRES_USER: sentinel_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup_env.py to create .env}
+      SENTINEL_APP_DB_PASSWORD: ${SENTINEL_APP_DB_PASSWORD:?run scripts/setup_env.py to create .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel_owner -d sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+  app:
+    build: .
+    image: sentinel:0.1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-demo}
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8740
+      DATABASE_URL: postgresql+psycopg://sentinel_app:${SENTINEL_APP_DB_PASSWORD}@db:5432/sentinel
+      MIGRATION_DATABASE_URL: postgresql+psycopg://sentinel_owner:${POSTGRES_PASSWORD}@db:5432/sentinel
+      SENTINEL_ACCESS_TOKEN: ${SENTINEL_ACCESS_TOKEN:?run scripts/setup_env.py to create .env}
+      ALLOWED_HOSTS: 127.0.0.1,localhost
+      DEMO_MODE: ${DEMO_MODE:-true}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:${APP_PORT:-8740}:8740"
+    volumes:
+      - appdata:/data
+      - ./fixtures/imports:/data/imports:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:
+  appdata:

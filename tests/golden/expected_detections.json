@@ -1,0 +1,40 @@
+{
+  "_comment": "Golden replay expectations (spec section 10). Fixed seed 42; attack structure is seed-independent. Changing a rule or scenario must update this file deliberately.",
+  "seed": 42,
+  "scenarios": {
+    "full-demo": {
+      "events": 401,
+      "detections": [
+        {"rule_id": "ST-R001", "actor": "sofia.reyes", "ip": "198.51.100.23", "severity": "high", "score": 70, "evidence": 8},
+        {"rule_id": "ST-R001", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "high", "score": 80, "evidence": 8},
+        {"rule_id": "ST-R002", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "critical", "score": 95, "evidence": 6},
+        {"rule_id": "ST-R003", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "medium", "score": 65, "evidence": 2},
+        {"rule_id": "ST-R004", "actor": "amara.okafor", "asset": "ws-lab-07", "severity": "medium", "score": 63, "evidence": 31}
+      ],
+      "incidents": [
+        {"rules": ["ST-R001", "ST-R002", "ST-R003"], "severity": "critical", "risk_score": 100},
+        {"rules": ["ST-R001"], "severity": "high", "risk_score": 70},
+        {"rules": ["ST-R004"], "severity": "medium", "risk_score": 63}
+      ]
+    },
+    "credential-attack": {
+      "detections": [
+        {"rule_id": "ST-R001", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "high", "score": 80, "evidence": 8},
+        {"rule_id": "ST-R002", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "critical", "score": 95, "evidence": 6},
+        {"rule_id": "ST-R003", "actor": "liam.chen", "ip": "203.0.113.66", "severity": "medium", "score": 65, "evidence": 2}
+      ],
+      "incidents": [
+        {"rules": ["ST-R001", "ST-R002", "ST-R003"], "severity": "critical", "risk_score": 100}
+      ]
+    },
+    "process-burst": {
+      "detections": [
+        {"rule_id": "ST-R004", "actor": "amara.okafor", "asset": "ws-lab-07", "severity": "medium", "score": 63, "evidence": 31}
+      ],
+      "incidents": [
+        {"rules": ["ST-R004"], "severity": "medium", "risk_score": 63}
+      ]
+    },
+    "baseline": {"detections": [], "incidents": []}
+  }
+}
