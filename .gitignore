@@ -32,3 +32,4 @@ Thumbs.db
 
 # local AI tooling configuration
 .claude/
+apps/dashboard/e2e/.auth/
