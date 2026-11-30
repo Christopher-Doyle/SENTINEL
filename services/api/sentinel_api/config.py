@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     demo_mode: bool = True
     data_dir: Path = Path("./data")
+    # Folder offered for "import a local file" (read-only use). Defaults to <data_dir>/imports.
+    local_imports_dir: Path | None = None
     retention_days: int = Field(default=30, ge=1, le=3650)
 
     # Authentication: single-owner local session.
@@ -53,7 +55,7 @@ class Settings(BaseSettings):
 
     @property
     def imports_dir(self) -> Path:
-        return self.data_dir / "imports"
+        return self.local_imports_dir if self.local_imports_dir is not None else self.data_dir / "imports"
 
     @property
     def uploads_dir(self) -> Path:

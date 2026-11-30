@@ -37,6 +37,8 @@ APP_PORT=8740
 LOG_LEVEL=INFO
 DEMO_MODE=true
 DATA_DIR=./data
+# Bundled synthetic sample files offered under Data sources > Import a local file.
+LOCAL_IMPORTS_DIR=./fixtures/imports
 RETENTION_DAYS=30
 
 DB_PORT={port}

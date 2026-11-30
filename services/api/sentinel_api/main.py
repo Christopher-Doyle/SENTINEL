@@ -89,7 +89,8 @@ def create_app(settings: Settings | None = None, static_dir: Path | None = None,
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.uploads_dir.mkdir(parents=True, exist_ok=True)
-        settings.imports_dir.mkdir(parents=True, exist_ok=True)
+        if settings.local_imports_dir is None:
+            settings.imports_dir.mkdir(parents=True, exist_ok=True)
         with session_scope() as db:
             ensure_rules(db)
         generated = access.reveal_generated()
