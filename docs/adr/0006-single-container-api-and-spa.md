@@ -16,7 +16,8 @@ one-command local start.
 * FastAPI mounts `/assets` from the build and returns `index.html` for other non-API `GET`
   paths (only top-level files inside the build directory are served directly). Unknown
   `/api/*` paths return a JSON 404.
-* The container runs migrations, then the app, as non-root uid 10001 with a read-only root
+* Under Compose, a one-shot `migrate` container applies migrations and exits; the app container
+  then starts. Both run as non-root uid 10001 with a read-only root
   filesystem, `tmpfs /tmp`, all capabilities dropped and `no-new-privileges`; only `/data` is
   writable. Ports are published on `127.0.0.1`.
 * For development, Vite serves the SPA on `127.0.0.1:5173` and proxies `/api` and `/health` to
@@ -28,8 +29,9 @@ one-command local start.
 * One image to build and run; the dashboard version always matches the API version.
 * Frontend changes require rebuilding the image; static files are served by Python rather
   than a dedicated web server, which is adequate for a single user.
-* Running migrations in the app container means the owner database credentials are passed to
-  it (see ADR 0007).
+* The same image serves both roles. Under Compose only the one-shot `migrate` container receives
+  the owner database credentials (see ADR 0007). A standalone `docker run` with
+  `MIGRATION_DATABASE_URL` set would migrate in the serving container and keep them.
 
 ## Alternatives considered
 
