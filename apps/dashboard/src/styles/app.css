@@ -428,6 +428,9 @@ code,
 .grid-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.replay-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+}
 .grid-list-detail {
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   align-items: start;
@@ -1740,6 +1743,12 @@ details.evidence > summary {
   }
   .synthetic-flag .long {
     display: none;
+  }
+  .replay-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .replay-grid > .field:first-child {
+    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
