@@ -109,6 +109,13 @@ export function EventDrawer({ id, onClose }: { id: string; onClose: () => void }
   );
 }
 
+const RANGE_MS: Record<string, number> = {
+  '15m': 15 * 60_000,
+  '1h': 60 * 60_000,
+  '24h': 24 * 60 * 60_000,
+  '7d': 7 * 24 * 60 * 60_000,
+};
+
 export default function EventsPage() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
@@ -121,18 +128,24 @@ export default function EventsPage() {
   const selected = params.get('event');
   const { subscribe } = useLiveStream();
 
+  const range = params.get('range') ?? '';
+  const sources = useApi((signal) => api.sources(signal), []);
   const filters: EventFilters = {
     kind: params.get('kind') ?? undefined,
     actor: params.get('actor') ?? undefined,
     asset: params.get('asset') ?? undefined,
     ip: params.get('ip') ?? undefined,
     origin: (params.get('origin') as EventFilters['origin']) ?? undefined,
+    source_id: params.get('source') ?? undefined,
     q: params.get('q') ?? undefined,
     limit: PAGE,
   };
-  const key = JSON.stringify(filters);
+  const key = JSON.stringify(filters) + range;
+  // Relative ranges are resolved when the query runs, so a reload moves the window forward.
+  const withRange = (f: EventFilters): EventFilters =>
+    RANGE_MS[range] ? { ...f, since: new Date(Date.now() - RANGE_MS[range]).toISOString() } : f;
 
-  const first = useApi((signal) => api.events(filters, signal), [key]);
+  const first = useApi((signal) => api.events(withRange(filters), signal), [key]);
 
   useEffect(() => {
     setExtra([]);
@@ -176,7 +189,7 @@ export default function EventsPage() {
     if (!cursor) return;
     setLoadingMore(true);
     try {
-      const page = await api.events({ ...filters, cursor });
+      const page = await api.events({ ...withRange(filters), cursor });
       setExtra((e) => [...e, ...page.items]);
       setCursor(page.next_cursor);
     } finally {
@@ -185,7 +198,7 @@ export default function EventsPage() {
   };
 
   const items = [...(first.data?.items ?? []), ...extra];
-  const anyFilter = ['kind', 'actor', 'asset', 'ip', 'origin', 'q'].some((k) => params.get(k));
+  const anyFilter = ['kind', 'actor', 'asset', 'ip', 'origin', 'source', 'range', 'q'].some((k) => params.get(k));
 
   return (
     <div className="page">
@@ -288,6 +301,57 @@ export default function EventsPage() {
               <option value="">All origins</option>
               <option value="demo">Synthetic only</option>
               <option value="imported">Imported only</option>
+            </select>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="ev-ip">
+              Source IP
+            </label>
+            <input
+              id="ev-ip"
+              className="input"
+              defaultValue={params.get('ip') ?? ''}
+              maxLength={64}
+              inputMode="decimal"
+              onBlur={(e) => setParam('ip', e.target.value.trim() || null)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setParam('ip', e.currentTarget.value.trim() || null);
+              }}
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="ev-source">
+              Source
+            </label>
+            <select
+              id="ev-source"
+              className="select"
+              value={params.get('source') ?? ''}
+              onChange={(e) => setParam('source', e.target.value || null)}
+            >
+              <option value="">All sources</option>
+              {(sources.data ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="ev-range">
+              Time range
+            </label>
+            <select
+              id="ev-range"
+              className="select"
+              value={range}
+              onChange={(e) => setParam('range', e.target.value || null)}
+            >
+              <option value="">All time</option>
+              <option value="15m">Last 15 minutes</option>
+              <option value="1h">Last hour</option>
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
             </select>
           </div>
           {anyFilter && (

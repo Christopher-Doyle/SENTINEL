@@ -139,6 +139,7 @@ export interface EventFilters {
   asset?: string;
   ip?: string;
   origin?: 'demo' | 'imported';
+  source_id?: string;
   q?: string;
   since?: string;
   until?: string;

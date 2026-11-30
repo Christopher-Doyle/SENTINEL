@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EventRecord, TimelineEntry } from '../api/types';
 import { AuthProvider } from '../lib/auth';
-import { summarise } from './Events';
+import { MemoryRouter } from 'react-router-dom';
+import EventsPage, { summarise } from './Events';
 import { groupTimeline } from './IncidentDetail';
 import { LoginPage } from './Login';
 
@@ -102,5 +103,35 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Access token')).toHaveAttribute('aria-invalid', 'true');
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
     expect(post?.[1]?.body).toBe(JSON.stringify({ token: 'wrong-token' }));
+  });
+});
+
+describe('Events filters', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends the time range, source and IP filters from the URL to the API', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('/api/v1/sources')) {
+        return new Response(JSON.stringify([{ id: 'src-1', label: 'sample-auth.jsonl', kind: 'file_import' }]));
+      }
+      return new Response(JSON.stringify({ items: [], next_cursor: null }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const before = Date.now();
+    render(
+      <MemoryRouter initialEntries={['/events?range=1h&source=src-1&ip=203.0.113.66']}>
+        <EventsPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('option', { name: 'sample-auth.jsonl' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Time range')).toHaveValue('1h');
+    expect(screen.getByLabelText('Source IP')).toHaveValue('203.0.113.66');
+    const call = fetchMock.mock.calls.map(([u]) => u).find((u) => u.startsWith('/api/v1/events'));
+    const query = new URL(call!, 'http://x').searchParams;
+    expect(query.get('source_id')).toBe('src-1');
+    expect(query.get('ip')).toBe('203.0.113.66');
+    const since = Date.parse(query.get('since')!);
+    expect(before - since).toBeGreaterThanOrEqual(60 * 60_000 - 1000);
+    expect(before - since).toBeLessThanOrEqual(60 * 60_000 + 5000);
   });
 });
