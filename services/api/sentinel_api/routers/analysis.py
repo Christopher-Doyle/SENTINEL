@@ -30,7 +30,14 @@ from sentinel_api.schemas import (
     Severity,
     Status,
 )
-from sentinel_api.security import OWNER, MutationDep, SessionDep, enforce_rate_limit, mutation_limiter
+from sentinel_api.security import (
+    OWNER,
+    MutationDep,
+    SessionDep,
+    enforce_rate_limit,
+    get_access_token,
+    mutation_limiter,
+)
 from sentinel_api.services import queries
 from sentinel_api.services.audit import audit
 from sentinel_api.services.reports import build_report, render_json, render_markdown
@@ -183,7 +190,7 @@ def incident_report(
     mask: bool = True,
 ) -> Response:
     detail = queries.get_incident_detail(db, incident_id)
-    report = build_report(detail, mask)
+    report = build_report(detail, mask, salt=get_access_token().mask_salt)
     audit(
         db,
         "report.exported",

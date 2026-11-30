@@ -70,6 +70,14 @@ class AccessToken:
         token, self._plain = self._plain, None
         return token
 
+    @property
+    def mask_salt(self) -> str:
+        """Per-install secret salt for report pseudonyms, derived from (never equal to) the token.
+
+        A public constant salt would let anyone recover masked names by hashing guesses.
+        """
+        return hmac.new(self._hash.encode(), b"sentinel-report-masking-v1", "sha256").hexdigest()
+
     def verify(self, candidate: str) -> bool:
         if not candidate or len(candidate) > 512:
             return False

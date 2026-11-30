@@ -29,3 +29,15 @@ def test_csv_lists_for_hosts_and_origins() -> None:
 @pytest.mark.parametrize("host,loopback", [("127.0.0.1", True), ("::1", True), ("localhost", True), ("0.0.0.0", False)])  # noqa: S104 - asserting it is NOT loopback
 def test_loopback_detection(host: str, loopback: bool) -> None:
     assert make(app_host=host).is_loopback is loopback
+
+
+def test_report_mask_salt_is_secret_and_per_install() -> None:
+    from sentinel_api.security import AccessToken
+    from sentinel_detector.lifecycle import mask_identifier
+
+    a = AccessToken(make(sentinel_access_token="a" * 40))
+    b = AccessToken(make(sentinel_access_token="b" * 40))
+    assert a.mask_salt != b.mask_salt and "a" * 40 not in a.mask_salt
+    # Without the salt, hashing a guessed name no longer reproduces the pseudonym.
+    assert mask_identifier("liam.chen", a.mask_salt) != mask_identifier("liam.chen")
+    assert mask_identifier("liam.chen", a.mask_salt) == mask_identifier("liam.chen", a.mask_salt)

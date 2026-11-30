@@ -170,7 +170,9 @@ def test_incident_filters_and_search(authed: Any) -> None:
 def test_reports_are_masked_by_default_and_escape_content(authed: Any) -> None:
     run_replay(authed, "credential-attack")
     inc_id = incidents(authed)[0]["id"]
+    assert triage(authed, inc_id, status="acknowledged", assignee="analyst.one").status_code == 200
     md = authed.get(f"/api/v1/incidents/{inc_id}/report", params={"format": "md"})
+    assert "analyst.one" not in md.text  # assignee is an identifier too
     assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
     assert "attachment" in md.headers["content-disposition"]
     assert "liam.chen" not in md.text and "203.0.113.66" not in md.text and "203.0.113.x" in md.text
