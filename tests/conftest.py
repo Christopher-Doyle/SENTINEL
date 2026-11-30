@@ -22,6 +22,11 @@ FIXTURES = ROOT / "fixtures"
 TEST_TOKEN = "test-owner-token-0123456789-abcdefghijkl"
 
 
+# Only the disposable test-database URLs come from the developer's .env. Anything else there
+# (LOCAL_IMPORTS_DIR, DEMO_MODE, limits...) would make results depend on the local machine.
+_DOTENV_KEYS = frozenset({"TEST_DATABASE_URL", "TEST_MIGRATION_DATABASE_URL"})
+
+
 def _load_dotenv() -> None:
     env = ROOT / ".env"
     if not env.exists():
@@ -29,7 +34,8 @@ def _load_dotenv() -> None:
     for line in env.read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip())
+            if key.strip() in _DOTENV_KEYS:
+                os.environ.setdefault(key.strip(), value.strip())
 
 
 _load_dotenv()
