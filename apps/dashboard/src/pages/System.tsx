@@ -141,6 +141,16 @@ export default function SystemPage() {
   const s = sys.data;
   const rt = s?.runtime;
   const LIMIT_UNITS: Record<string, string> = { max_upload_mb: 'MB', max_line_bytes: 'bytes' };
+  const LIMIT_LABEL: Record<string, string> = {
+    max_upload_mb: 'Max upload size',
+    max_rows_per_import: 'Max rows per import',
+    max_line_bytes: 'Max line length',
+    batch_size: 'Batch size',
+    max_queue_events: 'Max queued events',
+    max_pending_imports: 'Max pending imports',
+    max_stored_events: 'Max stored events',
+    max_sse_clients: 'Max live clients',
+  };
 
   return (
     <div className="page">
@@ -218,7 +228,7 @@ export default function SystemPage() {
           <dl className="kv" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, max-content) minmax(80px, 1fr))' }}>
             {Object.entries(s.limits).map(([k, v]) => (
               <div key={k} style={{ display: 'contents' }}>
-                <dt>{humanise(k)}</dt>
+                <dt>{LIMIT_LABEL[k] ?? humanise(k)}</dt>
                 <dd className="num">
                   {displayValue(v)} {LIMIT_UNITS[k] ?? ''}
                 </dd>
