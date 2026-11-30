@@ -44,7 +44,7 @@ function Stepper({ status }: { status: Status }) {
 type Group = { kind: 'single'; entry: TimelineEntry } | { kind: 'run'; entries: TimelineEntry[] };
 
 /** Collapse runs of identical evidence events so detections and analyst actions stay visible. */
-function groupTimeline(entries: TimelineEntry[]): Group[] {
+export function groupTimeline(entries: TimelineEntry[]): Group[] {
   const out: Group[] = [];
   for (const entry of entries) {
     const last = out[out.length - 1];
