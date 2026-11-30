@@ -21,8 +21,8 @@ state-changing requests from cross-site requests.
   `COOKIE_SECURE`).
 * **CSRF**: a second random token is set in a JS-readable `SameSite=Strict` cookie and its hash
   stored with the session. Every mutation (`MutationDep`) must send `X-CSRF-Token` equal to the
-  cookie and matching the stored hash, and pass an `Origin` allow-list check when `Origin` is
-  present.
+  cookie and matching the stored hash. When `Origin` is present it must equal the request's own
+  origin (same scheme and `host:port` as the `Host` header) or an exact `ALLOWED_ORIGINS` entry.
 * Sign-in is rate-limited (5/min per peer) and failed attempts are audited.
 
 ## Consequences
