@@ -1,20 +1,55 @@
 # Development status
 
-_Last updated: 2026-11-30 (session 1)_
+_Last updated: 2026-12-01 (release preparation for v0.1.0)_
 
-## Current milestone
-M2 — Analyst dashboard (frontend). M1 backend is complete and verified.
+## Where things stand
 
-## Completed and verified
-- M0 Workspace: repo cloned to `C:\Users\doyle\source\repos\SENTINEL`, deps approved & installed
-  (.venv Python 3.14, npm in apps/dashboard), Postgres 16 container with least-privilege role.
-- M1 Backend: detector package, normalisation/redaction/dedupe, 5 rules (ST-R001..R005),
-  scoring, correlation, incident lifecycle, imports (upload + local), replay engine, SSE,
-  reports, rules tuning/dry-run, purge, retention, auth/CSRF/rate limits, audit triggers.
-  Verified: 177 pytest tests pass, ruff clean, mypy --strict clean.
+v0.1.0 is prepared **locally**: every milestone is implemented, verified on a clean clone and tagged
+`v0.1.0`. **Nothing has been pushed to GitHub.** Pushing and publishing the release both wait for
+the owner's approval.
 
-## Next steps
-1. Build `apps/dashboard` (routes: overview, events, incidents, incident detail, detections/rules,
-   data sources, reports, system). Vitest + Playwright + axe.
-2. Dockerfile, CI workflow, docs (architecture, API export, threat model, security matrix, ADRs).
-3. Screenshots, README, release prep (v0.1.0 tag locally — do not push without approval).
+Requirements: **106 of 130 Complete (81.5%)**. See [REQUIREMENTS_TRACKER.md](REQUIREMENTS_TRACKER.md).
+
+## Verified on 2026-12-01
+
+| Check | Result |
+|---|---|
+| Backend: `pytest` (unit and integration) | 276 passed, in both the working copy and a fresh clone |
+| Ruff, `ruff format --check`, `mypy --strict` | clean |
+| Dashboard: ESLint, `tsc`, Vitest, production build | clean; 27 tests passed |
+| End-to-end: Playwright with axe (11-step workflow, security, accessibility) | 20 passed, in both the working copy and a fresh clone |
+| `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+| `docs/openapi.json` | matches the generated schema |
+| Clean install: `scripts/bootstrap.py`, then `docker compose up -d --build` | healthy stack; one-shot migration exited 0 |
+| Workflow over HTTP on the clean stack, then an app restart | passed; data persisted; a repeat replay added 0 events |
+| Secret scan of the working tree and full history | no credentials (see the e-mail note below) |
+| Pipeline benchmark | about 830–880 events/s once warm; see `docs/benchmarking.md` |
+
+Release preparation found and fixed four bugs, each with a regression test or a recorded check:
+- Detection order depended on random event IDs when timestamps tied.
+- Markdown reports could autolink e-mail addresses.
+- The Docker build context included the test tooling, which broke the image build from a clean
+  clone.
+- Tests read the developer's `.env`.
+
+## Waiting on the owner
+
+1. **Push to `origin main`.** Pushing from this session was blocked by the local permission
+   classifier, and nothing was worked around. CI has therefore never run on GitHub.
+2. **Commit author e-mail.** The local commits use a personal e-mail address as the author, whereas
+   the existing GitHub commit uses the `users.noreply.github.com` address. Rewrite the authors
+   before pushing if that address should stay private. Rewriting changes every commit hash, so the
+   `v0.1.0` tag would need re-creating.
+3. **`.env.example`.** It was blocked by a local permission rule on `.env*` files.
+   `docs/configuration.md` documents every variable in the meantime.
+4. **Publishing the GitHub release for `v0.1.0`.**
+5. **Whether to add the design specification PDF** to `docs/`.
+
+## Next steps after release
+
+- An SBOM: `pip-licenses` or CycloneDX, which would need approval for a new dependency.
+- Hash-pinned Python requirements, and a Python vulnerability audit in CI.
+- Automated tests for a database restart during processing, and for the untested controls listed
+  in the security matrix's Gaps section.
+- An accessibility audit of the light theme.
+- Code-splitting the charting bundle (757 KB minified).
