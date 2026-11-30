@@ -58,3 +58,6 @@ class RuleEvent:
     ip: str | None
     data: dict[str, Any]
     is_demo: bool = False
+    # Content-derived and stable across runs; breaks ties between events that share a
+    # timestamp, because stored IDs are random UUIDs.
+    fingerprint: str = ""

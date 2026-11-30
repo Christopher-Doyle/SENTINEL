@@ -349,6 +349,7 @@ def dry_run_rule(db: Session, rule_id: str, body: DryRunRequest) -> dict[str, An
                     ip=ne.ip,
                     data=ne.data,
                     is_demo=True,
+                    fingerprint=ne.fingerprint,
                 )
             )
         sample = f"synthetic scenario '{body.scenario}' (seed {body.seed})"
@@ -378,6 +379,7 @@ def dry_run_rule(db: Session, rule_id: str, body: DryRunRequest) -> dict[str, An
                     ip=r.ip,
                     data=r.data_json or {},
                     is_demo=r.is_demo,
+                    fingerprint=r.fingerprint,
                 )
                 for r in rows
             ]

@@ -239,3 +239,33 @@ def test_every_rule_describes_its_parameters() -> None:
         assert desc["id"].startswith("ST-R") and desc["params"]
         assert rule.validate_config({}) == rule.default_config()
         assert all(math.isfinite(float(p["default"])) for p in desc["params"])
+
+
+# --- ordering determinism ------------------------------------------------------------------------
+def test_tied_timestamps_order_by_content_fingerprint_not_random_id() -> None:
+    """Stored event IDs are random UUIDs, so ties at one timestamp must be broken by the
+    content-derived fingerprint. Otherwise identical input could produce different detections.
+    """
+
+    def login(fp: str, event_id: str, seconds: float, geo: dict) -> RuleEvent:
+        return RuleEvent(
+            id=event_id,
+            event_time=T0 + timedelta(seconds=seconds),
+            kind="auth.success",
+            actor="liam.chen",
+            asset="vpn-gw-01",
+            ip="203.0.113.66",
+            data={"geo": geo},
+            is_demo=True,
+            fingerprint=fp,
+        )
+
+    spec = [("fp-a", 0, JHB), ("fp-b", 0, JHB), ("fp-c", 600, FRA), ("fp-d", 600, FRA)]
+    picks = set()
+    for ids in (["1", "2", "3", "4"], ["4", "3", "2", "1"], ["2", "1", "4", "3"]):
+        events = [login(fp, i, s, g) for (fp, s, g), i in zip(spec, ids, strict=True)]
+        fp_of = {e.id: e.fingerprint for e in events}
+        out = run(ImpossibleTravelRule(), events)
+        assert len(out) == 1
+        picks.add(tuple(fp_of[i] for i in out[0].evidence_ids))
+    assert picks == {("fp-b", "fp-c")}

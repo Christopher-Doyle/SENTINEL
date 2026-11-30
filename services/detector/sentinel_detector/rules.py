@@ -164,6 +164,11 @@ def _process_name(event: RuleEvent) -> str | None:
     return re.split(r"[\\/]", name)[-1].lower()
 
 
+def event_order(event: RuleEvent) -> tuple[datetime, str, str]:
+    """Deterministic evaluation order: time, then content fingerprint, then ID."""
+    return (event.event_time, event.fingerprint, event.id)
+
+
 def _fingerprint(rule_id: str, key: str, trigger_id: str) -> str:
     return sha256_hex(f"detection|{rule_id}|{key}|{trigger_id}")
 
@@ -268,7 +273,7 @@ class BruteForceRule(Rule):
                 groups[(e.actor, e.ip)].append(e)
         out: list[DetectionCandidate] = []
         for (actor, ip), items in sorted(groups.items()):
-            items.sort(key=lambda e: (e.event_time, e.id))
+            items.sort(key=event_order)
             key = f"actor={actor}|ip={ip}"
             win: deque[RuleEvent] = deque()
             for e in items:
@@ -347,7 +352,7 @@ class SuspiciousSuccessRule(Rule):
         out: list[DetectionCandidate] = []
         successes = sorted(
             (e for e in events if e.kind == EventKind.AUTH_SUCCESS and e.actor),
-            key=lambda e: (e.event_time, e.id),
+            key=event_order,
         )
         for e in successes:
             matches = [
@@ -443,7 +448,7 @@ class ImpossibleTravelRule(Rule):
                 by_actor[e.actor].append(e)
         out: list[DetectionCandidate] = []
         for actor, items in sorted(by_actor.items()):
-            items.sort(key=lambda e: (e.event_time, e.id))
+            items.sort(key=event_order)
             for prev, cur in itertools.pairwise(items):
                 elapsed = cur.event_time - prev.event_time
                 if elapsed > max_gap:
@@ -542,7 +547,7 @@ class ProcessBurstRule(Rule):
                 groups[e.asset].append(e)
         out: list[DetectionCandidate] = []
         for asset, items in sorted(groups.items()):
-            items.sort(key=lambda e: (e.event_time, e.id))
+            items.sort(key=event_order)
             key = f"asset={asset}"
             win: deque[RuleEvent] = deque()
             for e in items:

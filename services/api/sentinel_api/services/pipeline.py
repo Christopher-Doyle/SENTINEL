@@ -226,6 +226,7 @@ def _to_rule_events(rows: Sequence[Event]) -> list[RuleEvent]:
             ip=r.ip,
             data=r.data_json or {},
             is_demo=r.is_demo,
+            fingerprint=r.fingerprint,
         )
         for r in rows
     ]
