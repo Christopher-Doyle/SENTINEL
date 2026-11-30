@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader, Panel, SeverityBadge } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useLiveRefresh } from '../hooks/useLiveStream';
-import { displayValue, formatDateTime, formatTime, humanise } from '../lib/format';
+import { displayValue, formatDateTime, formatTime, humanise, pluralise } from '../lib/format';
 
 type Config = Record<string, number | boolean>;
 
@@ -394,7 +394,7 @@ export default function RulesPage() {
                       {r.name}
                     </span>
                     <span className="list-meta">
-                      {r.enabled ? `${r.detection_count} detections` : 'Disabled'} · v{r.version}
+                      {r.enabled ? pluralise(r.detection_count, 'detection') : 'Disabled'} · v{r.version}
                     </span>
                   </span>
                   <SeverityBadge severity={r.severity} />

@@ -14,6 +14,7 @@ import {
   formatDateTime,
   formatDuration,
   formatTime,
+  pluralise,
   RESOLUTION_LABEL,
   STATUS_LABEL,
   TRANSITION_VERB,
@@ -436,7 +437,7 @@ export default function IncidentDetailPage() {
             <div className="row" style={{ marginBottom: 12 }}>
               <h2 id="dets-title">Detections</h2>
               <span className="faint">
-                {data.detection_count} correlated, {data.event_count} evidence events
+                {data.detection_count} correlated, {pluralise(data.event_count, 'evidence event')}
               </span>
             </div>
             {data.detections.map((d) => (

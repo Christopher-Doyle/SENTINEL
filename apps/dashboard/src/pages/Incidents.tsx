@@ -17,7 +17,7 @@ import {
 } from '../components/ui';
 import { useApi, useDebounced, useNow } from '../hooks/useApi';
 import { useLiveRefresh } from '../hooks/useLiveStream';
-import { formatNumber, formatRelative, STATUS_LABEL } from '../lib/format';
+import { formatNumber, formatRelative, pluralise, STATUS_LABEL } from '../lib/format';
 
 const PAGE = 25;
 const ACTIVE: Status[] = ['open', 'acknowledged', 'investigating', 'reopened'];
@@ -231,7 +231,7 @@ export default function IncidentsPage() {
                         {inc.title}
                       </Link>
                       <span className="cell-sub">
-                        {formatNumber(inc.detection_count)} detections, {formatNumber(inc.event_count)} events{' '}
+                        {pluralise(inc.detection_count, 'detection')}, {pluralise(inc.event_count, 'event')}{' '}
                         <span className="mono">{inc.rule_ids.join(' ')}</span> <DemoTag show={inc.is_demo} />
                       </span>
                     </td>

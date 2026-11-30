@@ -8,7 +8,7 @@ import { Drawer } from '../components/Overlay';
 import { DemoTag, EmptyState, ErrorState, LoadingBlock, PageHeader, Panel } from '../components/ui';
 import { useApi, useDebounced } from '../hooks/useApi';
 import { useLiveStream } from '../hooks/useLiveStream';
-import { formatDateTime, formatNumber, KIND_LABEL } from '../lib/format';
+import { formatDateTime, KIND_LABEL, pluralise } from '../lib/format';
 
 const PAGE = 50;
 
@@ -383,7 +383,7 @@ export default function EventsPage() {
         )}
         {items.length > 0 && (
           <div className="panel-foot">
-            <span className="faint">Showing {formatNumber(items.length)} events</span>
+            <span className="faint">Showing {pluralise(items.length, 'event')}</span>
             <span className="spacer" />
             {cursor ? (
               <button className="btn btn-sm" onClick={loadMore} disabled={loadingMore}>

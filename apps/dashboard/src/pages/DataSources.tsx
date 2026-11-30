@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { DemoTag, EmptyState, ErrorState, LoadingBlock, PageHeader, Panel } from '../components/ui';
 import { useApi, useNow } from '../hooks/useApi';
 import { useLiveRefresh } from '../hooks/useLiveStream';
-import { formatBytes, formatDateTime, formatNumber, formatRelative } from '../lib/format';
+import { formatBytes, formatDateTime, formatNumber, formatRelative, pluralise } from '../lib/format';
 
 const SPEEDS = [1, 2, 4, 10, 30];
 
@@ -104,7 +104,7 @@ function ReplayPanel() {
             </div>
           ) : (
             <>
-              <div className="grid grid-3" style={{ alignItems: 'end' }}>
+              <div className="grid replay-grid" style={{ alignItems: 'end' }}>
                 <div className="field">
                   <label className="label" htmlFor="rp-scenario">
                     Scenario
@@ -433,7 +433,7 @@ function PurgePanel({ onPurged }: { onPurged: () => void }) {
     try {
       const r = await api.purge(scope, typed);
       toast.success(
-        `Deleted ${formatNumber(r.events_deleted)} events, ${formatNumber(r.detections_deleted)} detections and ${formatNumber(r.incidents_deleted)} incidents.`,
+        `Deleted ${pluralise(r.events_deleted, 'event')}, ${pluralise(r.detections_deleted, 'detection')} and ${pluralise(r.incidents_deleted, 'incident')}.`,
       );
       setScope(null);
       setTyped('');
