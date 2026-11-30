@@ -60,6 +60,12 @@ if TEST_DB:
 if TEST_OWNER_DB:
     os.environ["MIGRATION_DATABASE_URL"] = TEST_OWNER_DB
 
+# The app's Settings also read ./.env directly. Disable that so tests see only the
+# environment configured above, whatever the developer's .env contains.
+from sentinel_api.config import Settings  # noqa: E402
+
+Settings.model_config["env_file"] = None
+
 TABLES = (
     "stream_event, analyst_session, audit_log, incident_action, incident_detection, incident, "
     "detection_event, detection, rule_revision, rule, import_reject, import_job, replay_run, event, source"
