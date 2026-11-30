@@ -19,8 +19,10 @@ from sentinel_detector.scoring import SCORE_DISCLAIMER
 # Characters active anywhere inside a CommonMark/GFM line. "(", ")" and "!" only matter
 # next to "[" / "]", which are escaped, so links and images cannot form.
 _MD_INLINE = re.compile(r"([\\`*_\[\]|~])")
-_URL_SCHEME = re.compile(r"(?i)\b(h)tt(ps?)://")
-_WWW = re.compile(r"(?i)\b(www)\.")
+# No word boundaries: GFM autolinks also start after "_" or a digit ("foo_https://x").
+_SCHEME_SEP = re.compile(r"://")
+_HTTP = re.compile(r"(?i)(h)tt(ps?)(?=\[:\]//)")
+_WWW = re.compile(r"(?i)(www)\.")
 # Block markers that only matter when the value starts a line.
 _MD_LINE_START = re.compile(r"^(\s*)(\d{1,9})?([-+#>]|(?<=\d)[.)])(?=\s|$)")
 
@@ -38,7 +40,8 @@ def md(value: Any) -> str:
     text = _MD_INLINE.sub(r"\\\1", text)
     # Defang URLs (SOC convention) so GFM extended autolinks cannot make hostile links clickable.
     # Runs after escaping: the inserted "[:]" / "[.]" cannot form links without a definition.
-    text = _URL_SCHEME.sub(lambda m: f"{m.group(1)}xx{m.group(2)}[:]//", text)
+    text = _SCHEME_SEP.sub("[:]//", text)
+    text = _HTTP.sub(lambda m: f"{m.group(1)}xx{m.group(2)}", text)
     text = _WWW.sub(r"\1[.]", text)
     text = _MD_LINE_START.sub(lambda m: f"{m.group(1)}{m.group(2) or ''}\\{m.group(3)}", text)
     return text
@@ -50,13 +53,13 @@ def _fmt_time(value: Any) -> str:
     return str(value)
 
 
-def _mask_event(ev: dict[str, Any], mask: bool) -> dict[str, Any]:
+def _mask_event(ev: dict[str, Any], mask: bool, salt: str) -> dict[str, Any]:
     out = {
         "id": str(ev["id"]),
         "event_time": _fmt_time(ev["event_time"]),
         "kind": ev["kind"],
-        "actor": mask_identifier(ev["actor"]) if mask else ev["actor"],
-        "asset": mask_identifier(ev["asset"]) if mask else ev["asset"],
+        "actor": mask_identifier(ev["actor"], salt) if mask else ev["actor"],
+        "asset": mask_identifier(ev["asset"], salt) if mask else ev["asset"],
         "ip": mask_ip(ev["ip"]) if mask else ev["ip"],
         "source": ev["source_label"],
         "is_demo": ev["is_demo"],
@@ -67,9 +70,11 @@ def _mask_event(ev: dict[str, Any], mask: bool) -> dict[str, Any]:
     return out
 
 
-def build_report(incident: dict[str, Any], mask: bool) -> dict[str, Any]:
+def build_report(incident: dict[str, Any], mask: bool, salt: str = "sentinel") -> dict[str, Any]:
+    """Build the report document. ``salt`` keys the pseudonyms; pass a per-install secret."""
+
     def m_id(value: str | None) -> str | None:
-        return mask_identifier(value) if mask else value
+        return mask_identifier(value, salt) if mask else value
 
     def m_ip(value: str | None) -> str | None:
         return mask_ip(value) if mask else value
@@ -104,7 +109,7 @@ def build_report(incident: dict[str, Any], mask: bool) -> dict[str, Any]:
                 "actor": m_id(d["actor"]),
                 "asset": m_id(d["asset"]),
                 "ip": m_ip(d["ip"]),
-                "evidence": [_mask_event(ev, mask) for ev in d["evidence"]],
+                "evidence": [_mask_event(ev, mask, salt) for ev in d["evidence"]],
             }
         )
     return {
@@ -125,7 +130,7 @@ def build_report(incident: dict[str, Any], mask: bool) -> dict[str, Any]:
             "severity": incident["severity"],
             "status": incident["status"],
             "resolution": incident["resolution"],
-            "assignee": incident["assignee"],
+            "assignee": m_id(incident["assignee"]),
             "risk_score": incident["risk_score"],
             "score_components": incident["score_breakdown"].get("components", []),
             "severity_reason": incident["score_breakdown"].get("severity_reason"),

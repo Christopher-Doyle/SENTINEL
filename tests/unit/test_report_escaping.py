@@ -25,6 +25,13 @@ from sentinel_api.services.reports import md
         ("1. ordered", r"1\. ordered"),
         ("back\\slash", r"back\\slash"),
         ("a & b", "a &amp; b"),
+        # Autolinks can start right after "_" or a digit, and for any scheme.
+        ("foo_https://evil.example", r"foo\_hxxps[:]//evil.example"),
+        ("9http://evil.example", "9hxxp[:]//evil.example"),
+        ("_www.evil.example", r"\_www[.]evil.example"),
+        ("xwww.evil.example", "xwww[.]evil.example"),
+        ("ftp://files.example/x", "ftp[:]//files.example/x"),
+        ("HTTPS://EVIL.EXAMPLE", "HxxPS[:]//EVIL.EXAMPLE"),
     ],
 )
 def test_md_escaping(raw: object, expected: str) -> None:
