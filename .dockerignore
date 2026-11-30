@@ -19,4 +19,6 @@ apps/dashboard/dist
 apps/dashboard/test-results
 apps/dashboard/playwright-report
 apps/dashboard/e2e
+apps/dashboard/screenshots
+apps/dashboard/playwright*.config.ts
 *.log

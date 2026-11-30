@@ -1,6 +1,6 @@
 # Requirements tracker
 
-Snapshot date: **2026-11-30**. Requirement IDs ST-F01..ST-F09 and ST-N01..ST-N03 are the design
+Snapshot date: **2026-12-01** (code at commit `157c5cc`). Requirement IDs ST-F01..ST-F09 and ST-N01..ST-N03 are the design
 specification's own (summary: [`docs/specification-summary.md`](docs/specification-summary.md)).
 Each spec requirement is broken into numbered acceptance criteria drawn from the spec text
 (sections 02 to 13). BR-xx rows come from the owner's brief. SG-xx rows are release gates and
@@ -10,18 +10,23 @@ deliverables that the spec lists outside the requirement table.
 
 | Status | Count |
 | --- | --- |
-| Complete | 90 |
-| Implemented | 15 |
-| In progress | 11 |
-| Not started | 14 |
+| Complete | 95 |
+| Implemented | 17 |
+| In progress | 10 |
+| Not started | 8 |
 | Not applicable | 0 |
 | **Total** | **130** |
 
-**Completion: 69.2%**, calculated as Complete / (Total − Not applicable) = 90 / (130 − 0) = 90 / 130.
+**Completion: 73.1%**, calculated as Complete / (Total − Not applicable) = 95 / (130 − 0) = 95 / 130.
+The previous snapshot (2026-11-30) was 69.2% (90 / 130).
 Every row counts once, including the BR-01 summary row and its eleven step rows.
 
-By section: spec requirements (ST-*) 69 of 81 Complete (11 Implemented, 1 Not started);
-owner brief (BR-*) 19 of 37 Complete; spec release gates (SG-*) 2 of 12 Complete.
+By section: spec requirements (ST-*) 70 of 81 Complete (11 Implemented, 0 Not started);
+owner brief (BR-*) 22 of 37 Complete; spec release gates (SG-*) 3 of 12 Complete.
+
+Status changes since 2026-11-30: ST-N01.4, SG-11, BR-09.1, BR-09.8 and BR-09.11 became Complete;
+ST-F06.7, BR-09.7, BR-09.9 and BR-09.10 became Implemented; BR-09.5, BR-09.12, SG-04 and SG-08
+became In progress (uncommitted drafts in the working tree).
 
 ### Status definitions
 
@@ -33,17 +38,21 @@ owner brief (BR-*) 19 of 37 Complete; spec release gates (SG-*) 2 of 12 Complete
 | Not started | No work yet. |
 | Not applicable | Does not apply to this release; the reason is stated. |
 
-### Verification runs behind this snapshot (2026-11-30, local machine)
+### Verification runs behind this snapshot (local machine)
 
-| Check | Result |
-| --- | --- |
-| `pytest -q` (unit and integration, PostgreSQL 16) | 202 passed |
-| `ruff check`, `mypy` (strict) | clean |
-| `npm test` (Vitest, `apps/dashboard`) | 26 passed |
-| `npm run e2e` (Playwright, Chromium, built dashboard against a freshly migrated test database) | 20 passed |
-| `npm run lint` (ESLint, `apps/dashboard`) | clean |
-| `pytest tests/unit/test_event_schema.py` (added in commit `34afba3`, after the 202-test run) | 10 passed |
-| `docker build` from the repo `Dockerfile` (includes `npm run build`, which runs `tsc -b`), then container start | healthy; migrations applied; runs as uid 10001; unauthenticated API call returns 401 |
+| Date | Check | Result |
+| --- | --- | --- |
+| 2026-12-01 | `pytest -q` (unit and integration, PostgreSQL 16), at `157c5cc` | 272 passed |
+| 2026-12-01 | `ruff check`, `mypy` (strict) | clean |
+| 2026-12-01 | `npm test` (Vitest, `apps/dashboard`) | 27 passed |
+| 2026-12-01 | `npm run e2e` (Playwright, Chromium, built dashboard against a freshly migrated test database) | 20 passed |
+| 2026-12-01 | `docker compose up` stack after commit `7f7fc0c` (manual) | `migrate` exited 0; `app` healthy; no owner database URL in the `app` container's environment |
+| 2026-12-01 | `docker ps` (db container still running) | `sentinel-db-1` published as `127.0.0.1:5433->5432/tcp` |
+| 2026-12-01 | `python -m sentinel_api.cli export-openapi` to a temporary file, then a diff against `docs/openapi.json` | identical |
+| 2026-12-01 | Every `path::test` citation in `docs/security-coverage-matrix.md` (65 citations) checked against the test sources | all exist |
+| 2026-12-01 | `CLAUDE.md` layout and commands checked against the repository (paths, `scripts/`, npm scripts `lint`, `typecheck`, `test`, `build`, `e2e`) | match |
+| 2026-11-30 | `npm run lint` (ESLint, `apps/dashboard`) | clean |
+| 2026-11-30 | `docker build` from the repo `Dockerfile` (includes `npm run build`, which runs `tsc -b`), then container start | healthy; migrations applied; runs as uid 10001; unauthenticated API call returns 401 |
 
 None of these checks has run on GitHub Actions yet. All commits are local.
 
@@ -130,7 +139,7 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | ST-F06.4 | Dashboard views refresh from the SSE stream without a manual reload ("with live update", spec section 10). | Implemented | `apps/dashboard/src/hooks/useLiveStream.ts`, used in `App.tsx`, `AppShell.tsx` and `Events.tsx`. No automated test asserts a UI update triggered by a stream message. |
 | ST-F06.5 | The events API pages by cursor with a bounded page size, validates filters and treats search text as a literal (parameterised). | Complete | `test_ingestion_api.py::test_events_cursor_pagination_and_filters` |
 | ST-F06.6 | The events explorer filters by search, kind, actor and origin, and its drawer shows the normalised and raw record. | Complete | e2e/02-security.spec.ts "hostile imported content renders as inert text" (`/events?origin=imported&q=...`, "Raw record" tab); e2e/01-workflow.spec.ts step 8 |
-| ST-F06.7 | The events explorer filters by time range and by individual source (spec section 03). | Not started | The API accepts `since`, `until` and `source_id` (`services/api/sentinel_api/routers/analysis.py`), but `apps/dashboard/src/pages/Events.tsx` has no time-range or source control. IP filtering in the UI is only through free-text search or the `?ip=` URL parameter. |
+| ST-F06.7 | The events explorer filters by time range and by individual source (spec section 03). | Implemented | Commit `9e9d138`: `apps/dashboard/src/pages/Events.tsx` has Time range (15m, 1h, 24h, 7d), Source and Source IP controls synced to the URL. `pages/pages.test.tsx` "sends the time range, source and IP filters from the URL to the API" checks that `since`, `source_id` and `ip` reach the API. No test checks that the API's `since`/`until`/`source_id` filters narrow the results (`test_events_cursor_pagination_and_filters` only checks that a naive `since` gives 400). |
 | ST-F06.8 | Every chart has a data-table alternative. | Complete | `components/components.test.tsx` "offers the plotted values as a table"; e2e/01-workflow.spec.ts step 6 ("Show data table") |
 | ST-F06.9 | Accessibility: no serious or critical axe violations (WCAG 2.0/2.1 A and AA rule sets) on every page; keyboard skip link and navigation; mobile drawer at 390 px with no horizontal overflow. | Complete | e2e/03-accessibility.spec.ts (all tests) |
 | ST-F06.10 | WCAG 2.2 AA contrast target, reduced-motion support and an optional light theme. | Implemented | `apps/dashboard/src/styles/tokens.css` (light theme), `styles/app.css` (`prefers-reduced-motion`), `src/lib/theme.ts`. Automated checks use WCAG 2.1 tag sets and the dark theme only; the light theme and WCAG 2.2-specific criteria have not been checked. |
@@ -153,8 +162,8 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | ID | Requirement / acceptance criterion | Status | Evidence |
 | --- | --- | --- | --- |
 | ST-F08.1 | `GET /api/v1/incidents/{id}/report` exports Markdown or JSON as an attachment, including detections with their evidence. | Complete | `test_workflow_api.py::test_reports_are_masked_by_default_and_escape_content` |
-| ST-F08.2 | Usernames and IPs are masked by default; an unmasked export needs an explicit request; both are audited (spec section 09). | Complete | `test_reports_are_masked_by_default_and_escape_content`; `test_scoring_lifecycle.py::test_masking_is_stable_and_hides_identifiers`; e2e/01-workflow.spec.ts step 10 |
-| ST-F08.3 | Report content is escaped, so evidence cannot inject markup. | Complete | `tests/unit/test_report_escaping.py::test_md_escaping`, `::test_md_never_emits_raw_angle_brackets_or_newlines` |
+| ST-F08.2 | Usernames and IPs are masked by default; an unmasked export needs an explicit request; both are audited (spec section 09). | Complete | `test_reports_are_masked_by_default_and_escape_content` (also asserts the assignee is masked, commit `1b7effe`); `test_scoring_lifecycle.py::test_masking_is_stable_and_hides_identifiers`; `tests/unit/test_config.py::test_report_mask_salt_is_secret_and_per_install` (pseudonyms keyed by a per-install secret salt); e2e/01-workflow.spec.ts step 10 |
+| ST-F08.3 | Report content is escaped, so evidence cannot inject markup. | Complete | `tests/unit/test_report_escaping.py::test_md_escaping` (including URLs after `_` or a digit, `ftp://` and upper case, commit `9c740d2`), `::test_md_never_emits_raw_angle_brackets_or_newlines`; `tests/unit/test_security_regressions.py::test_redos_worst_cases_finish_quickly` (`report.md` cases) |
 | ST-F08.4 | The Reports page previews the report as plain text and downloads it. | Complete | e2e/01-workflow.spec.ts step 10 |
 
 ### ST-F09 (P1): Optional statistical anomaly baseline for event volume
@@ -172,10 +181,10 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | ST-N01.1 | Demo data is synthetic and labelled as such in the API, UI and reports. | Complete | `test_full_demo_replay_produces_golden_incidents` (`is_demo`); `test_reports_are_masked_by_default_and_escape_content` (`data_origin`); e2e/01-workflow.spec.ts step 6 ("Synthetic lab data") |
 | ST-N01.2 | Non-synthetic data enters only through an explicit, consented import. | Complete | `test_ingestion_api.py::test_import_requires_explicit_consent`; `::test_local_import_from_permitted_directory` (consent false gives 400) |
 | ST-N01.3 | File access is limited to the configured local imports folder. | Complete | `test_ingestion_api.py::test_local_import_path_traversal_denied` |
-| ST-N01.4 | The service binds to 127.0.0.1 by default and refuses a non-loopback bind unless an access token is configured. | Implemented | `services/api/sentinel_api/config.py` (`app_host` default), `security.py` (`AccessToken`). `tests/unit/test_config.py::test_loopback_detection` covers loopback detection only, not the refusal. |
+| ST-N01.4 | The service binds to 127.0.0.1 by default and refuses a non-loopback bind unless an access token is configured. | Complete | `services/api/sentinel_api/config.py` (`app_host` default `127.0.0.1`); `tests/unit/test_security_regressions.py::test_refuses_non_loopback_bind_without_a_token`, `::test_loopback_without_token_generates_a_one_time_token`; `tests/unit/test_config.py::test_loopback_detection` |
 | ST-N01.5 | Every endpoint except health requires an authenticated local session. | Complete | `test_auth_and_http.py::test_endpoints_require_a_session` [9 endpoints]; e2e/02-security.spec.ts "pages require a session and a wrong token is rejected"; Docker container check (unauthenticated API returns 401) |
 | ST-N01.6 | No host is scanned or contacted during the default demo, and there is no outbound telemetry (spec section 13 checklist). | Implemented | Code review 2026-11-30: no HTTP client or socket library is imported under `services/` (only `urllib.parse` for URL parsing). No automated network-egress test. |
-| ST-N01.7 | Docker Compose publishes ports on 127.0.0.1 only. | Implemented | `docker-compose.yml` (`127.0.0.1:` port bindings). The recorded container run used the `Dockerfile`; the Compose stack has not been run end to end. |
+| ST-N01.7 | Docker Compose publishes ports on 127.0.0.1 only. | Implemented | `docker-compose.yml` (`127.0.0.1:` bindings for `db` and `app`; `migrate` publishes none). The Compose stack has run end to end (2026-12-01, after `7f7fc0c`), and `docker ps` on 2026-12-01 showed `db` as `127.0.0.1:5433->5432/tcp`. The `app` container's published address was not recorded, so the requirement is not yet fully verified. |
 
 ### ST-N02 (P0): Every detection stores rule ID/version and matched evidence IDs
 
@@ -194,7 +203,7 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | ST-N03.1 | Oversized uploads (over 25 MB) and request bodies are refused with 413. | Complete | `test_ingestion_api.py::test_oversized_upload_rejected`; `test_auth_and_http.py::test_oversized_json_body_rejected_with_413` |
 | ST-N03.2 | Per-field and per-record size limits reject huge fields. | Complete | `test_normalise.py::test_hostile_or_oversized_data_is_rejected`, `::test_total_data_size_limit`, `::test_excessively_long_username_rejected_after_normalisation` |
 | ST-N03.3 | Batches hold at most 500 events and the queue is bounded at 10,000; producers wait when it is full. | Implemented | `services/api/sentinel_api/config.py` (`batch_size`, `max_queue_events`), `services/runtime.py` (`enqueue_batch`). No test saturates the queue. |
-| ST-N03.4 | Overload is refused clearly: 429 with `Retry-After` when the import queue is full; 503 when the pipeline is saturated or the stored-event ceiling (`MAX_STORED_EVENTS`) is reached. | Implemented | `services/runtime.py` (`submit_import`, `ensure_capacity`), `routers/ingest.py` (`_check_storage`). No test exercises these paths. |
+| ST-N03.4 | Overload is refused clearly: 429 with `Retry-After` when the import queue is full; 503 when the pipeline is saturated or the stored-event ceiling (`MAX_STORED_EVENTS`) is reached. | Implemented | `services/runtime.py` (`submit_import`, `ensure_capacity`), `routers/ingest.py` (`_check_storage`, now also run before replays). The stored-event ceiling is tested on replay start (`test_workflow_api.py::test_replay_respects_demo_mode_and_storage_cap`, 503) and the SSE cap on the stream (`::test_sse_connection_cap`, 503 with `Retry-After`). No test fills the import queue (429), saturates the pipeline (503) or hits the ceiling on an import. |
 | ST-N03.5 | Retention defaults to 30 days. Maintenance purges expired events but keeps events used as detection evidence, and audits the purge. | Complete | `test_database.py::test_retention_keeps_evidence_and_purges_old_events`; `config.py` (`retention_days = 30`) |
 | ST-N03.6 | The operator can purge demo or imported data. The API requires a typed confirmation phrase and audits the purge. | Complete | `test_workflow_api.py::test_purge_requires_typed_confirmation_and_is_audited` |
 | ST-N03.7 | The purge control in the UI requires typing the confirmation phrase. | Implemented | `apps/dashboard/src/pages/DataSources.tsx` ("Delete stored data" panel). No UI test drives it. |
@@ -218,29 +227,29 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | BR-01.10 | Step 10: generate a masked report (preview and download). | Complete | step 10 |
 | BR-01.11 | Step 11: verify audit records (UI audit log and at least 4 `incident.updated` entries for the incident). | Complete | step 11 |
 | BR-02 | Clean install: a fresh clone installs and runs by following the README alone. | Not started | Not yet attempted from a clean checkout. `scripts/bootstrap.py` and `scripts/setup_env.py` exist but have not been verified this way. |
-| BR-03 | Database migrations apply cleanly, downgrade to base and re-apply; the application never creates tables itself. | Complete | `tests/conftest.py` (`migrated_db` runs `alembic upgrade head`); `scripts/e2e_server.py` (down to base, then up, before every E2E run); Docker container applied migrations on start; `test_database.py::test_runtime_role_has_least_privilege` [`CREATE TABLE`, `DROP TABLE`, ...] |
+| BR-03 | Database migrations apply cleanly, downgrade to base and re-apply; the application never creates tables itself. | Complete | `tests/conftest.py` (`migrated_db` runs `alembic upgrade head`); `scripts/e2e_server.py` (down to base, then up, before every E2E run); the Docker container applied migrations on start (2026-11-30), and the Compose one-shot `migrate` service exited 0 before `app` started (2026-12-01); `test_database.py::test_runtime_role_has_least_privilege` [`CREATE TABLE`, `DROP TABLE`, ...] |
 | BR-04 | Restart behaviour: after a process restart, unfinished imports and replays are marked interrupted, and the app recovers cleanly. | Implemented | `services/runtime.py` (`recover_interrupted`); `test_database.py::test_restart_marks_unfinished_work_interrupted` covers the recovery routine. A real stop-and-restart of the running app (or a database restart) has not been checked. |
 | BR-05 | Replaying the same scenario and seed is idempotent: no duplicate events, detections or incidents. | Complete | `test_workflow_api.py::test_replay_is_idempotent`; e2e/01-workflow.spec.ts "replaying the same scenario and seed is idempotent" |
 | BR-06 | Invalid files (wrong extension, binary disguised as text, empty, bad UTF-8, XML entities, oversized) are rejected with a clear message. | Complete | `test_ingestion_api.py::test_unsupported_extension_and_content_rejected`, `::test_oversized_upload_rejected`; e2e/02-security.spec.ts "invalid files are rejected with a clear message" |
 | BR-07 | The production build succeeds and the built dashboard is what gets tested and shipped. | Complete | Docker build ran `npm run build` (`tsc -b && vite build`), 2026-11-30; the Playwright suite serves the built dashboard (`scripts/e2e_server.py`) |
 | BR-08 | GitHub Actions CI runs lint, type checks, unit/integration tests, E2E and the image build on push and pull request. | In progress | `.github/workflows/ci.yml` and `.github/dependabot.yml` are committed locally; the workflow has never run on GitHub. |
-| BR-09.1 | Documentation: `CLAUDE.md` (working notes for AI sessions). | Implemented | `CLAUDE.md` exists and its layout and commands match the repository, but it describes `docs/` contents (API, rules, threat model, security matrix, ADRs) that are still uncommitted drafts. Recheck it once those land. |
-| BR-09.2 | Documentation: `DEVELOPMENT_STATUS.md` kept current. | In progress | `DEVELOPMENT_STATUS.md` is out of date: it says the dashboard is the next milestone and reports 177 backend tests. |
-| BR-09.3 | Documentation: `REQUIREMENTS_TRACKER.md` with traceable acceptance criteria. | Implemented | This file (first version, 2026-11-30); not yet reviewed by the owner. |
+| BR-09.1 | Documentation: `CLAUDE.md` (working notes for AI sessions). | Complete | `CLAUDE.md`; its layout, commands and the `docs/` contents it lists were checked against the repository on 2026-12-01 (see the verification table) and match. It tells sessions to read `DEVELOPMENT_STATUS.md` first, which is out of date (BR-09.2). |
+| BR-09.2 | Documentation: `DEVELOPMENT_STATUS.md` kept current. | In progress | `DEVELOPMENT_STATUS.md` is out of date: dated 2026-11-30 (session 1), it says the dashboard (M2) is the current milestone and reports 177 backend tests (272 pass at `157c5cc`). |
+| BR-09.3 | Documentation: `REQUIREMENTS_TRACKER.md` with traceable acceptance criteria. | Implemented | This file (committed in `2c84e3f`, re-evaluated 2026-12-01); not yet reviewed by the owner. |
 | BR-09.4 | Documentation: `CHANGELOG.md`. | Not started | File absent. |
-| BR-09.5 | Documentation: `SECURITY.md`. | Not started | File absent. |
-| BR-09.6 | README describing the implemented system, with genuine screenshots. | In progress | Screenshots are being captured (`docs/screenshots/*.png`, `apps/dashboard/screenshots/capture.spec.ts`, both uncommitted). `README.md` is still the pre-implementation blueprint ("Planned", "licence not yet selected", although `LICENSE` is MIT). |
-| BR-09.7 | Architecture diagrams. | In progress | `docs/architecture.md` (uncommitted draft with Mermaid component, sequence and data-model diagrams). |
-| BR-09.8 | API documentation. | In progress | `docs/openapi.json` (generated and committed; CI checks it is current); `test_auth_and_http.py::test_openapi_schema_served_and_docs_ui_disabled`. A written guide, `docs/api.md`, is an uncommitted draft. |
-| BR-09.9 | Detection rule documentation (each rule's logic, thresholds, limitations). | In progress | `docs/detection-rules.md` (uncommitted draft). |
-| BR-09.10 | Threat model. | In progress | `docs/threat-model.md` (uncommitted draft, being written in parallel). |
-| BR-09.11 | Security coverage matrix for 20 attack classes, each mapped to controls and tests. | In progress | `docs/security-coverage-matrix.md` (uncommitted draft, being written in parallel). |
-| BR-09.12 | Known limitations document. | Not started | Not present. |
+| BR-09.5 | Documentation: `SECURITY.md`. | In progress | `SECURITY.md` exists in the working tree but is uncommitted (2026-12-01). |
+| BR-09.6 | README describing the implemented system, with genuine screenshots. | In progress | Screenshots captured from a real demo run are committed (`docs/screenshots/*.png`, commit `062aa63`; capture tooling `npm run screenshots`, commit `7f60669`). The rewritten `README.md` that uses them is an uncommitted change in the working tree (2026-12-01); the committed README is still the pre-implementation blueprint. |
+| BR-09.7 | Architecture diagrams. | Implemented | `docs/architecture.md` (committed in `1cf987a`; Mermaid component, sequence and data-model diagrams). Updated 2026-12-01 for the Compose migrate service, the Origin check, `DEMO_MODE`, the SSE cap and the Events filters. Not independently reviewed. |
+| BR-09.8 | API documentation. | Complete | `docs/openapi.json` matches a fresh `export-openapi` (diff on 2026-12-01, identical); `test_auth_and_http.py::test_openapi_schema_served_and_docs_ui_disabled`; written guide `docs/api.md` (committed in `94bbdaf`, updated 2026-12-01 for the Origin check, replay 403/503, `stream.busy` and salted pseudonyms). |
+| BR-09.9 | Detection rule documentation (each rule's logic, thresholds, limitations). | Implemented | `docs/detection-rules.md` (committed in `19d0602`). Not re-checked against the code in this snapshot. |
+| BR-09.10 | Threat model. | Implemented | `docs/threat-model.md` (committed in `889d736`; residual risks updated 2026-12-01 to record the fixes in `9c740d2`, `1b7effe`, `14457c6`, `7f7fc0c` and `432e7f0`). Not independently reviewed. |
+| BR-09.11 | Security coverage matrix for 20 attack classes, each mapped to controls and tests. | Complete | `docs/security-coverage-matrix.md` (committed in `889d736`, updated 2026-12-01): 26 rows (the 20 assessed classes plus six more), each with controls, tests and limitations. All 65 cited tests exist (checked 2026-12-01) and the suites they belong to pass (272 pytest, 27 Vitest, 20 Playwright). Remaining test gaps are listed in its Gaps section. |
+| BR-09.12 | Known limitations document. | In progress | `docs/known-limitations.md` exists in the working tree but is uncommitted (2026-12-01). |
 | BR-09.13 | `.env.example` with variable names and safe placeholders only (also spec section 09). | Not started | File absent. `scripts/setup_env.py` generates `.env`, and `docs/configuration.md` documents every variable, but neither replaces the `.env.example` that the spec requires. |
-| BR-09.14 | Docker configuration: multi-stage image, non-root user, read-only container, loopback-only ports, health check. | Complete | `Dockerfile`, `docker-compose.yml`, `.dockerignore`; recorded check 2026-11-30: image built, container healthy, migrations applied, uid 10001, unauthenticated API returns 401 |
-| BR-10.1 | No credentials committed: `.env`, key files and local data are gitignored and untracked. | Complete | `.gitignore` (`.env`, `.env.*`, `*.pem`, `*.key`, `data/`); `git ls-files` check 2026-11-30 found no `.env` or key files tracked. CI uses throwaway database passwords, labelled as such in `ci.yml`. |
+| BR-09.14 | Docker configuration: multi-stage image, non-root user, read-only container, loopback-only ports, health check. | Complete | `Dockerfile`, `docker-compose.yml`, `.dockerignore`; recorded check 2026-11-30: image built, container healthy, migrations applied, uid 10001, unauthenticated API returns 401. Recorded check 2026-12-01 (Compose, after `7f7fc0c`): one-shot `migrate` exited 0, `app` healthy without owner credentials in its environment. |
+| BR-10.1 | No credentials committed: `.env`, key files and local data are gitignored and untracked. | Complete | `.gitignore` (`.env`, `.env.*`, `*.pem`, `*.key`, `data/`); `git ls-files` checks on 2026-11-30 and 2026-12-01 found no `.env` or key files tracked. CI uses throwaway database passwords, labelled as such in `ci.yml`. |
 | BR-10.2 | Secret scan of the working tree and full Git history before publishing. | Not started | No scan run yet. |
-| BR-11 | Security regression coverage: authentication, session cookies, CSRF, cross-origin and Host-header checks, rate limiting, security headers, XSS, SQL injection, path traversal, mass assignment, upload abuse, append-only audit and least-privilege database role. | Complete | `tests/integration/test_auth_and_http.py` (all), `test_ingestion_api.py::test_hostile_content_is_stored_as_inert_text_and_secrets_redacted`, `::test_local_import_path_traversal_denied`, `::test_events_cursor_pagination_and_filters` (injection literal), `test_workflow_api.py::test_mass_assignment_and_invalid_patches_rejected`, `test_database.py::test_runtime_role_has_least_privilege`, `::test_owner_cannot_bypass_append_only_trigger`; e2e/02-security.spec.ts (all); `components/components.test.tsx` "renders hostile titles as text, never as markup"; `api/client.test.ts` "encodes hostile values instead of splicing them into the URL" |
+| BR-11 | Security regression coverage: authentication, session cookies, CSRF, cross-origin and Host-header checks, rate limiting, security headers, XSS, SQL injection, path traversal, mass assignment, upload abuse, append-only audit and least-privilege database role. | Complete | `tests/integration/test_auth_and_http.py` (all, including `test_cross_origin_mutation_rejected` for other ports, schemes and `null`, and `test_same_origin_mutation_accepted`), `test_ingestion_api.py::test_hostile_content_is_stored_as_inert_text_and_secrets_redacted`, `::test_local_import_path_traversal_denied`, `::test_events_cursor_pagination_and_filters` (injection literal), `test_workflow_api.py::test_mass_assignment_and_invalid_patches_rejected`, `::test_search_treats_sql_wildcards_literally`, `test_database.py::test_runtime_role_has_least_privilege`, `::test_owner_cannot_bypass_append_only_trigger`; `tests/unit/test_security_regressions.py` (ReDoS, strict JSONL, line and row limits, hostile upload filenames, non-loopback refusal, `proxy_headers=False`, SPA fallback traversal); e2e/02-security.spec.ts (all); `components/components.test.tsx` "renders hostile titles as text, never as markup"; `api/client.test.ts` "encodes hostile values instead of splicing them into the URL". Remaining gaps: `docs/security-coverage-matrix.md` "Gaps". |
 | BR-12 | v0.1.0 prepared locally: version set, changelog entry, annotated tag; nothing pushed without approval. | In progress | `VERSION = "0.1.0"` in `services/api/sentinel_api/config.py`; `apps/dashboard/package.json` version 0.1.0; Compose image tag `sentinel:0.1.0`. No changelog and no tag yet. |
 
 ---
@@ -249,15 +258,15 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 
 | ID | Requirement / acceptance criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| SG-01 | Static quality gate: formatting, linting and type checks pass (spec section 10). | Complete | Recorded 2026-11-30: ruff and mypy --strict clean; ESLint clean; `tsc -b` passes inside the Docker production build |
-| SG-02 | Unit and integration suite passes on a clean clone (spec section 10). | Not started | Passes in the working copy (202 tests). The clean-clone run is BR-02. |
+| SG-01 | Static quality gate: formatting, linting and type checks pass (spec section 10). | Complete | Recorded 2026-12-01: ruff and mypy --strict clean. Recorded 2026-11-30: ESLint clean; `tsc -b` passes inside the Docker production build |
+| SG-02 | Unit and integration suite passes on a clean clone (spec section 10). | Not started | Passes in the working copy (272 tests, 2026-12-01). The clean-clone run is BR-02. |
 | SG-03 | End-to-end workflow passes from a freshly seeded environment, with failure and empty states visible (spec section 10). | Complete | `scripts/e2e_server.py` rebuilds the test database for each run; e2e/01-workflow.spec.ts step 1 (empty state); e2e/02-security.spec.ts (failure states) |
-| SG-04 | Performance: record local machine specs and a reproducible benchmark procedure, with no invented numbers (spec section 10). | Not started | No benchmark document. `test_ten_thousand_event_import_preserves_counts` checks correctness, not speed. |
+| SG-04 | Performance: record local machine specs and a reproducible benchmark procedure, with no invented numbers (spec section 10). | In progress | `scripts/benchmark_pipeline.py` exists in the working tree but is uncommitted, and no benchmark document with machine specs and results exists (2026-12-01). `test_ten_thousand_event_import_preserves_counts` checks correctness, not speed. |
 | SG-05 | Health endpoints separate liveness from readiness and expose version, build SHA, worker status and queue depth without secrets (spec section 11). | Implemented | `services/api/sentinel_api/routers/system.py`; `test_auth_and_http.py::test_health_is_public_and_versioned` checks liveness and database readiness only. |
 | SG-06 | Lockfiles and a lightweight software bill of materials (spec section 09). | In progress | `requirements.txt` (pinned, generated from `requirements.in`) and `apps/dashboard/package-lock.json` exist; no SBOM yet. |
-| SG-07 | Architecture decision records for deviations from the spec (spec section 14). | In progress | `docs/adr/0001` to `0008` are uncommitted drafts covering the main design decisions. The naming and scope differences listed at the end of `docs/specification-summary.md` are not yet recorded. |
-| SG-08 | `CONTRIBUTING.md` (spec section 13 deliverables). | Not started | File absent. |
+| SG-07 | Architecture decision records for deviations from the spec (spec section 14). | In progress | `docs/adr/0001` to `0008` are committed (`8fa433b`) and cover the main design decisions; 0007 and 0008 were updated 2026-12-01. The naming and scope differences listed in "Where this repository differs from the spec's wording" in `docs/specification-summary.md` are not recorded as ADRs. |
+| SG-08 | `CONTRIBUTING.md` (spec section 13 deliverables). | In progress | `CONTRIBUTING.md` exists in the working tree but is uncommitted (2026-12-01). |
 | SG-09 | The specification itself in the repository as `docs/design-spec.pdf` (spec section 13). | Not started | Not committed; `docs/specification-summary.md` is a summary. Whether to publish the PDF is the owner's decision. |
 | SG-10 | Failure scenarios from spec section 10: database restart during processing, and extreme cardinality. | Not started | The pipeline retries transient database errors (`services/runtime.py`, `_process_with_retry`), but no test restarts the database or uses very high-cardinality data. Interrupted imports, future timestamps, empty files and huge fields are covered under BR-04, ST-F01.5, BR-06 and ST-N03.2. |
-| SG-11 | The `DEMO_MODE` setting has a defined effect (spec section 11: true for public showcase fixtures, false for owner data). | Not started | `demo_mode` is read in `config.py` and shown by `/api/v1/system`, but nothing else uses it. |
+| SG-11 | The `DEMO_MODE` setting has a defined effect (spec section 11: true for public showcase fixtures, false for owner data). | Complete | Commit `339b019`: with `DEMO_MODE=false`, `POST /api/v1/replay/start` is refused with 403 (`routers/ingest.py` `replay_start`); `test_workflow_api.py::test_replay_respects_demo_mode_and_storage_cap`. Documented in `docs/configuration.md`. The CLI `seed` command does not check it. |
 | SG-12 | Tagged GitHub release (spec section 13). | Not started | Needs owner approval to push. See BR-12 for local preparation. |

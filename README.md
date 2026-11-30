@@ -2,177 +2,259 @@
 
 # SENTINEL
 
-### Explainable threat detection from logs to investigation.
+### Explainable threat detection, from raw telemetry to a closed incident
 
-**Cybersecurity · Python · FastAPI · PostgreSQL · React**
+A local-first security monitoring lab. It ingests authorised telemetry, runs transparent detection
+rules, correlates findings into incidents and supports the analyst workflow through to a masked report.
 
-![Status](https://img.shields.io/badge/status-planned%20%7C%20Dec%202026-64748b?style=flat-square) ![Focus](https://img.shields.io/badge/focus-sentinel-14b8a6?style=flat-square) ![Budget](https://img.shields.io/badge/software%20budget-R0-16a34a?style=flat-square)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-14a396?style=flat-square)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square)
+![Node 22](https://img.shields.io/badge/node-22-5fa04e?style=flat-square)
+![PostgreSQL 16](https://img.shields.io/badge/postgresql-16-336791?style=flat-square)
 
-[Overview](#overview) · [Features](#planned-capabilities) · [Architecture](#architecture) · [Data & APIs](#data-model-and-api-contract) · [Roadmap](#roadmap)
+[What it does](#what-it-does) · [Screenshots](#screenshots) · [Quick start](#quick-start) ·
+[Demo walkthrough](#demo-walkthrough) · [Detection methodology](#detection-methodology) ·
+[Architecture](#architecture) · [Testing](#testing) · [Security](#security) · [Limitations](#limitations)
 
 </div>
 
----
+![SENTINEL overview: KPI band, signal trace with detections stacked by severity, recent incidents](docs/screenshots/01-overview.png)
 
-## Overview
+> **All data shown is synthetic.** The demo generates fabricated identities and RFC 5737
+> documentation IP addresses. Nothing in the screenshots or the bundled fixtures is a real attack,
+> person or network. SENTINEL is a defensive lab and portfolio project, not a commercial or
+> enterprise security product.
 
-SENTINEL is a defensive security-monitoring platform for authorised environments. It ingests security events, normalises them, applies explainable detection rules and groups related findings into incidents. The goal is to demonstrate a complete **detect → investigate → respond** workflow using synthetic data and clearly documented detection logic.
+## Why this exists
 
+Many security dashboards show an alert and leave the analyst to work out *why* it fired. SENTINEL
+is built around the opposite idea: **every finding shows its working**. A finding shows:
+- the observed values beside the rule thresholds that version of the rule used
+- how each point of the risk score was earned
+- the exact evidence events behind it
+- a confidence statement that is explicitly *not* a probability of compromise
 
----
+The project shows the engineering a small, honest detection pipeline needs:
+- strict parsing of hostile input
+- idempotent ingestion
+- explainable scoring
+- auditable incident state
+- live updates
+- a security posture matched to the threat model
 
-## Project status
+## What it does
 
-> **Planned · December 2026** — This repository currently contains the product blueprint and planned implementation. Features, security controls, APIs, tests, and performance targets described below are **design goals, not claims of implemented functionality**. Demo links, screenshots and benchmarks will be added only after verification.
+| Area | What is implemented |
+|---|---|
+| **Ingestion** | JSONL and CSV imports (upload or a configured local folder), plus a seeded synthetic replay engine. Input is validated and normalised into a versioned envelope ([JSON Schema](packages/event-schema/event.schema.json)). Unicode identifiers are NFKC-folded, secret-like values are redacted, duplicates are fingerprinted, and malformed rows are quarantined with reasons. Per-file, per-line and per-queue limits apply. |
+| **Detection** | Five rules: repeated failed authentication, successful login after password guessing, simulated impossible travel, anomalous process burst, and an event-volume baseline (off by default). Thresholds are versioned and every detection records the rule version that produced it. |
+| **Correlation** | Detections that share an actor or asset within a 30-minute window become one incident. Incident risk is the strongest detection plus a transparent bonus for correlated rules. |
+| **Incident workflow** | Open → Acknowledged → Investigating → Resolved (with resolution and note) → Reopen. Changes use optimistic versioning and an append-only audit trail enforced by database triggers. Analysts can assign incidents, add notes and see a timeline. |
+| **Live monitoring** | Server-Sent Events from an outbox table, with cursor replay and resync. The dashboard refreshes affected views and shows connection state. |
+| **Reports** | Markdown or JSON per incident. Identifiers are masked by default with per-install keyed pseudonyms, and hostile content is escaped and defanged. Every export is audited. |
+| **Rule tuning** | Edit thresholds within enforced bounds, dry-run a change against the seeded demo before saving, restore defaults, and view the revision history. |
+| **Operations** | Readiness and pipeline counters, effective limits, a filterable audit log, retention maintenance and typed-confirmation purge. |
 
-## Design principles
+## Screenshots
 
-- **Local-first and cost-aware:** development should be possible with free/open-source tooling and without paid API subscriptions.
-- **Secure by default:** least privilege, explicit trust boundaries, secret redaction, and safe defaults.
-- **Reliable by design:** predictable state transitions, useful error messages, idempotent operations where applicable, and observable failures.
-- **Honest engineering:** reproducible demos and tests; no fabricated measurements or feature-complete badges.
-- **Accessible interfaces:** responsive layouts, keyboard navigation, legible contrast and helpful empty states.
+All of these come from a real run, captured by `npm run screenshots`. The script replays the seeded
+demo on a disposable database, imports the bundled samples and takes the critical incident into
+investigation.
 
+| | |
+|---|---|
+| ![Incident investigation](docs/screenshots/02-incident-investigation.png) **Incident investigation:** lifecycle stepper, correlated detections with thresholds and score breakdown, risk composition, entities and timeline. | ![Detection evidence](docs/screenshots/03-detection-evidence.png) **Evidence:** the exact events behind a detection. Each opens the normalised record and the redacted raw input. |
+| ![Incidents](docs/screenshots/04-incidents.png) **Incidents:** search, status, severity and origin filters; synthetic data is always tagged. | ![Live events](docs/screenshots/05-live-events.png) **Live events:** normalised telemetry with live follow, time-range, source, IP and kind filters. |
+| ![Detection rules](docs/screenshots/06-detection-rules.png) **Detection rules:** bounded parameters, dry run, versioned revisions. | ![Data sources](docs/screenshots/07-data-sources.png) **Data sources:** seeded replay, consent-gated imports and per-row rejection reasons. |
+| ![Report](docs/screenshots/08-report.png) **Reports:** masked Markdown or JSON export. | ![System health](docs/screenshots/09-system-health.png) **System health:** readiness, counters, limits and the append-only audit log. |
 
-## Planned capabilities
+<p align="center"><img src="docs/screenshots/10-mobile-overview.png" width="260" alt="Overview on a 390px-wide phone"></p>
 
-| Capability | Intended behaviour |
-| --- | --- |
-| Log ingestion | Read local fixtures and supported, explicitly configured log sources |
-| Normalisation | Convert events to a versioned common schema |
-| Detection rules | Identify repeated authentication failures and other suspicious patterns |
-| Correlation | Group related alerts into incidents with supporting events |
-| Triage console | Investigate severity, rule rationale and evidence timelines |
-| Alert lifecycle | Acknowledge, investigate, resolve and document false positives |
-| Detection tuning | Adjustable thresholds and suppression windows with audit trails |
-| Demo mode | Reproducible scenarios built from synthetic security logs |
+## Quick start
+
+**Requirements:** Python 3.12+, Node.js 22+, and Docker (for PostgreSQL 16). Everything binds to
+`127.0.0.1`. No paid services or outbound network calls are involved at runtime.
+
+### Option A: containers
+
+```powershell
+python scripts/setup_env.py      # writes a gitignored .env with random secrets; prints your sign-in token once
+docker compose up -d --build     # db -> one-shot migrate -> app
+```
+
+Open <http://127.0.0.1:8740> and sign in with the printed token. It is also stored in `.env` as
+`SENTINEL_ACCESS_TOKEN`.
+
+### Option B: local development
+
+```powershell
+python scripts/bootstrap.py                     # .venv, pinned requirements, npm ci, .env
+docker compose up -d db                         # PostgreSQL 16 on 127.0.0.1:5433
+.venv\Scripts\python -m sentinel_api.cli migrate
+cd apps/dashboard; npm run build; cd ../..
+.venv\Scripts\python -m sentinel_api.main       # API + dashboard on http://127.0.0.1:8740
+```
+
+For frontend work, run `npm run dev` in `apps/dashboard`. Vite proxies `/api` to the running API.
+Every setting is described in [docs/configuration.md](docs/configuration.md).
+
+## Demo walkthrough
+
+1. Sign in. On an empty install the overview offers **Run demo replay**. It replays the *Full SOC
+   demonstration* scenario (seed 42): about 30 minutes of normal activity, two password-guessing
+   campaigns (one of which then succeeds), simulated impossible travel and a process burst.
+2. Watch the overview and live events update as the replay streams in.
+3. Under **Data sources**, tick the authorisation box and import `sample-auth.jsonl`. Its deliberately
+   malformed rows appear under the import's rejected rows, each with a reason.
+4. Open **Incidents** and choose *Successful login for liam.chen after password guessing* (critical).
+   Expand a detection's evidence and open an event to compare the normalised and raw records.
+5. Acknowledge, assign (`analyst.one`), start investigating, then resolve as *true positive* with a
+   note. The stepper, timeline and sidebar count update live.
+6. Choose **Export report** to preview and download the masked Markdown report.
+7. Open **System health**. The audit log shows each action you took.
+
+Replaying the same scenario and seed again is idempotent: duplicates are skipped and the event
+total does not change.
+
+## Detection methodology
+
+| Rule | Fires when (defaults) | Base severity |
+|---|---|---|
+| ST-R001 Repeated failed authentication | ≥ 8 failures for one actor from one IP within 300 s | High |
+| ST-R002 Successful login after password guessing | A success follows an ST-R001 pattern for the same actor and IP within 120 s | Critical |
+| ST-R003 Impossible travel (simulated coordinates) | Consecutive successful logins ≥ 100 km apart imply > 900 km/h (demo events only, by default) | Medium |
+| ST-R004 Anomalous process burst | > 30 process starts on one asset within 60 s | Medium |
+| ST-R005 Event volume anomaly | A minute's volume is ≥ 3σ above the 30-minute baseline (disabled by default) | Low |
+
+Scores are transparent sums. Each starts from the rule's base severity, and named adjustments are
+added, such as "+10 Automated cadence: 8 failures within 43 s". The severity band follows from the
+score. Incident risk is the strongest detection plus +5 for each additional correlated rule, capped
+at 100. Confidence is a rule-assigned statement about the pattern, never a probability of compromise.
+
+Exact parameters, bounds, evidence capture and false-positive notes are in
+[docs/detection-rules.md](docs/detection-rules.md).
 
 ## Architecture
 
-The diagram below is a **target architecture** and may evolve through documented architecture decision records (ADRs).
-
 ```mermaid
 flowchart LR
-    S[Authorised logs or fixtures] --> I[Ingestion adapters]
-    I --> V[Validation and normalisation]
-    V --> Q[Bounded event queue]
-    Q --> D[Rule engine]
-    D --> C[Correlation and deduplication]
-    C --> DB[(PostgreSQL)]
-    DB --> API[Read API]
-    API --> UI[Analyst dashboard]
-    C --> A[Local alert sink]
+    subgraph Sources
+      F[JSONL / CSV imports]
+      R[Seeded synthetic replay]
+    end
+    F --> P
+    R --> P
+    subgraph API["FastAPI service (sentinel_api)"]
+      P[Parse + validate] --> N[Normalise, redact, fingerprint]
+      N --> Q[(Bounded batch queue)]
+      Q --> W[Pipeline worker]
+      W --> D[Rules + scoring<br/>sentinel_detector]
+      D --> C[Correlation + incidents]
+    end
+    W --> DB[(PostgreSQL 16<br/>least-privilege role)]
+    C --> DB
+    DB --> O[stream_event outbox] --> SSE[SSE /api/v1/stream]
+    SSE --> UI[React dashboard]
+    UI -->|REST + CSRF| API
 ```
 
-### Core workflow
+- `services/detector` is pure, I/O-free logic: normalisation, rules, scoring, lifecycle and the
+  synthetic generator.
+- `services/api` handles HTTP, persistence, the pipeline worker, the replay engine, SSE and reports.
+- `apps/dashboard` is React 19 + TypeScript + Vite + Recharts.
 
-1. An approved source or test fixture delivers a timestamped event.
-2. The ingestion layer validates schema, drops malformed payloads safely and assigns a stable event ID.
-3. Normalised events are deduplicated and stored with provenance.
-4. Rules evaluate time windows and emit a finding with a rule ID and matched-event references.
-5. Findings are grouped into incidents using deterministic correlation keys.
-6. Analysts see severity, evidence, affected entities, current state and explanations.
-7. Triage actions and rule changes are recorded in an audit trail.
+Further reading:
+- [Architecture](docs/architecture.md): components, sequence and data model
+- [API reference](docs/api.md), plus the generated [`openapi.json`](docs/openapi.json)
+- [ADRs](docs/adr/)
 
-### Proposed technology stack
+**Stack:** Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, React 19, TypeScript,
+Vite, Recharts, Server-Sent Events, pytest, Vitest, Playwright with axe-core, Docker Compose and
+GitHub Actions.
 
-| Layer | Proposed choice | Rationale |
-| --- | --- | --- |
-| Backend | Python + FastAPI | Efficient event-processing APIs |
-| Database | PostgreSQL | Structured evidence and relational incident views |
-| Frontend | React + TypeScript | Responsive analyst workflows |
-| Ingestion | Python adapters + bounded queues | Testable and backpressure-aware |
-| Deployment | Docker Compose for local development | Reproducible multi-service setup |
-| Tests | Pytest, Vitest, Playwright | Replayable detections and UI validation |
+## Testing
 
-## Data model and API contract
+| Suite | Command | Result on 2026-12-01 |
+|---|---|---|
+| Backend unit + integration | `.venv\Scripts\python -m pytest -q` | 272 passed |
+| Static checks | `ruff check`, `ruff format --check`, `mypy` (strict) | clean |
+| Dashboard unit | `cd apps/dashboard; npm test` | 27 passed |
+| Dashboard lint, types, build | `npm run lint; npm run typecheck; npm run build` | clean |
+| End-to-end (Playwright + axe) | `npm run e2e` | 20 passed |
 
-The following are **draft entities and endpoint shapes** to guide implementation. They are not deployed APIs.
+Integration tests and the E2E server use the disposable `sentinel_test` database. The E2E suite runs
+the full analyst workflow:
+1. Start the application.
+2. Replay synthetic telemetry.
+3. Validate an import with rejected rows.
+4. Confirm the rules fired.
+5. Confirm the incidents were correlated.
+6. Check the dashboard.
+7. Investigate the incident.
+8. Review the evidence.
+9. Go through the guarded status changes.
+10. Download a masked report.
+11. Check the audit records.
 
-### Primary data entities
+It also covers idempotent replay, browser security behaviour, WCAG 2.1 AA axe checks on every page,
+keyboard navigation and a 390px mobile layout. [CI](.github/workflows/ci.yml) runs the same
+suites. It has not yet run on GitHub, because the commits have not been pushed.
 
-- `sources`: `id`, `name`, `source_type`, `enabled`, `last_seen_at`
-- `events`: `id`, `source_id`, `occurred_at`, `received_at`, `actor`, `action`, `outcome`, `raw_ref`
-- `rules`: `id`, `version`, `name`, `severity`, `conditions_json`, `enabled`
-- `findings`: `id`, `rule_id`, `rule_version`, `event_ids`, `confidence`, `created_at`
-- `incidents`: `id`, `correlation_key`, `severity`, `status`, `opened_at`, `closed_at`
-- `incident_events`: links incidents, findings and raw evidence
-- `audit_events`: actor, action, subject and timestamp
+## Security
 
-### Planned HTTP interface
+The full analysis is in the [threat model](docs/threat-model.md) and the
+[security coverage matrix](docs/security-coverage-matrix.md). The matrix covers the 20 assessed
+attack classes plus SQL injection, XSS, broken access control, malicious uploads, resource
+exhaustion and the supply chain. Highlights:
 
-```http
-POST /api/v1/events/ingest       # authenticated; source-scoped
-GET  /api/v1/events
-GET  /api/v1/findings
-GET  /api/v1/incidents
-GET  /api/v1/incidents/{id}
-PATCH /api/v1/incidents/{id}
-GET  /api/v1/rules
-```
+- **Binding and access:** binds to loopback only. It refuses to start off-loopback without an owner
+  token. The token is exchanged for a server-side session cookie (HttpOnly, SameSite=Strict).
+  CSRF uses a double-submit token plus a strict same-origin check.
+- **Database:** a least-privilege runtime role runs separately from the migration owner, which runs
+  in a one-shot container. The audit log is append-only, enforced by triggers. All queries are
+  parameterised.
+- **Hostile input:**
+  - Strict JSON parsing rejects duplicate keys and NaN.
+  - Size, depth and row limits apply.
+  - Content sniffing rejects binary files disguised as text.
+  - Upload filenames are sanitised.
+  - Secrets are redacted.
+  - Untrusted strings are rendered as text only; ESLint bans `dangerouslySetInnerHTML`.
+  - Markdown reports escape and defang content.
+- **HTTP:**
+  - A strict CSP and anti-framing headers are set.
+  - Request bodies are size-limited.
+  - Login and mutations are rate-limited.
+  - `X-Forwarded-*` headers are ignored.
+  - Error envelopes carry correlation IDs and never echo input.
 
-Ingestion must enforce size limits, source authentication, rate limits and idempotent event IDs.
+Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 
-## Security and privacy
+## Limitations
 
-SENTINEL is **defensive-only**. Do not collect data from systems without permission. The default demo uses synthetic logs, not real personal credentials. Avoid storing passwords, session tokens or unnecessary personal data. Apply RBAC to analyst actions, safe retention policies, restricted database credentials and immutable audit records. Rules are evaluated against validated event fields; no arbitrary code execution from rule definitions.
+SENTINEL is a single-owner lab for synthetic and explicitly authorised telemetry.
+- It is not hardened for internet exposure or multi-user deployment.
+- It has no SIEM connectors or agents.
+- The rules are deliberately simple and transparent heuristics.
 
-## User journey
-
-**Planned local workflow (after implementation):** start the database, API and UI; import a bundled synthetic authentication-log fixture; open the detection dashboard; inspect a triggered brute-force finding; review supporting events; acknowledge or close the incident; replay the fixture to verify deduplication. Exact validated commands will accompany the first implementation release.
-
-## Expected repository structure
-
-```text
-sentinel/
-├── apps/dashboard/           # Analyst console
-├── services/api/             # Incidents, rules and events API
-├── services/detection/       # Rule evaluation and correlation
-├── services/ingestion/       # Adapters and normalisation
-├── fixtures/                 # Synthetic sample events
-├── tests/                    # Detection replay and E2E tests
-├── docs/                     # Rules, schema and threat model
-├── .github/workflows/
-└── README.md
-```
-
-## Definition of done — first working release
-
-- A deterministic synthetic fixture can be imported twice without duplicate events.
-- A defined failed-login scenario produces the expected finding and severity.
-- The dashboard displays the supporting evidence and detection rationale.
-- An incident can transition through valid triage states, with an audit record.
-- Malformed, unauthorised and oversized ingestion payloads are rejected.
-- The entire demonstration works offline after local setup.
-
-
-## Engineering standards
-
-| Area | Standard |
-| --- | --- |
-| Version control | Small, descriptive commits to `main` during solo development |
-| Quality | Linting, formatting, type checks, unit tests and integration tests |
-| Documentation | Architecture decisions, API examples, threat model and setup instructions |
-| Security | No credentials in Git; dependency review; input validation; least-privilege defaults |
-| Demos | Clearly labelled synthetic/fixture data where used; no misleading production claims |
-| Budget | R0 target for tools and service subscriptions; cloud deployment is optional |
+Known limitations are listed in [docs/known-limitations.md](docs/known-limitations.md).
 
 ## Roadmap
 
-- [ ] **Foundation:** repository structure, developer setup, linting and CI
-- [ ] **Core:** implement the primary workflow end-to-end with deterministic fixtures
-- [ ] **Reliability:** input validation, state/error handling, security controls and automated tests
-- [ ] **Experience:** responsive dashboard, accessibility and understandable feedback
-- [ ] **Release:** documented local demo, screenshots, reproducible test results and v0.1.0 tag
+- Run CI on GitHub and add the status badge once it passes.
+- Hash-pinned Python requirements and a dependency audit step.
+- Read-only analyst accounts with role-based access.
+- More rule types (sequence and threshold-over-baseline) with golden replay fixtures.
+- An optional collector for authorised local log files.
 
-## Contributing
+## Project documents
 
-This is initially a solo portfolio project. Suggestions and thoughtful issues are welcome once development begins. Before opening a pull request, explain the problem, proposed change, tests and any security impact.
-
-## Maintainer
-
-Built by **[Christopher Doyle](https://github.com/Christopher-Doyle)** as part of a four-project December 2026 engineering portfolio series.
+[Specification summary](docs/specification-summary.md) ·
+[Requirements tracker](REQUIREMENTS_TRACKER.md) ·
+[Development status](DEVELOPMENT_STATUS.md) ·
+[Changelog](CHANGELOG.md) ·
+[Contributing](CONTRIBUTING.md)
 
 ## Licence
 
-A licence has **not yet been selected**. Until a licence file is added, please do not assume permission to reuse or redistribute the code. The README and project plan are provided for viewing.
+[MIT](LICENSE) © 2026 Christopher Doyle
