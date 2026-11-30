@@ -284,7 +284,10 @@ def replay_state(_: SessionDep, db: DB, runtime: RuntimeDep) -> ReplayState:
 
 @router.post("/replay/start", status_code=202, summary="Start seeded synthetic replay")
 async def replay_start(body: ReplayStartRequest, _: MutationDep, runtime: RuntimeDep) -> dict[str, Any]:
+    if not runtime.settings.demo_mode:
+        raise DomainError(403, "Synthetic replay is disabled on this instance (DEMO_MODE=false).")
     runtime.ensure_capacity()
+    await asyncio.to_thread(_check_storage, runtime.settings.max_stored_events)
     replay_id = await runtime.start_replay(body.scenario, body.seed, body.speed)
     return {"replay_id": replay_id, "status": "running"}
 

@@ -276,3 +276,23 @@ def test_event_detail_shows_raw_and_linked_detections(authed: Any) -> None:
     ev = authed.get(f"/api/v1/events/{detail['evidence'][0]['id']}").json()
     assert det["id"] in ev["detection_ids"] and ev["raw"]["kind"] == "process.start"
     wait_for(lambda: authed.get("/api/v1/system").json()["runtime"]["batches_processed"] > 0)
+
+
+def test_sse_connection_cap(authed: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    runtime = authed.app.state.runtime
+    monkeypatch.setattr(runtime.settings, "max_sse_clients", 1)
+    monkeypatch.setattr(runtime, "sse_clients", 1)
+    resp = authed.get("/api/v1/stream")
+    assert resp.status_code == 503 and resp.headers["retry-after"] == "10"
+
+
+def test_replay_respects_demo_mode_and_storage_cap(authed: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = authed.app.state.runtime.settings
+    body = {"scenario": "baseline", "seed": 1, "speed": 10}
+    monkeypatch.setattr(settings, "demo_mode", False)
+    resp = authed.post("/api/v1/replay/start", json=body)
+    assert resp.status_code == 403 and "DEMO_MODE" in resp.json()["error"]["message"]
+    monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setattr(settings, "max_stored_events", 0)
+    resp = authed.post("/api/v1/replay/start", json=body)
+    assert resp.status_code == 503 and "storage limit" in resp.json()["error"]["message"]
