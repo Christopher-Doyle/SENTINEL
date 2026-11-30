@@ -72,9 +72,23 @@ def test_mutations_require_csrf_token(authed: Any) -> None:
     assert authed.post("/api/v1/replay/stop").status_code == 409  # passes CSRF; nothing running
 
 
-def test_cross_origin_mutation_rejected(authed: Any) -> None:
-    resp = authed.post("/api/v1/replay/stop", headers={"Origin": "https://evil.example"})
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://evil.example",
+        "http://testserver:9999",  # same host, other local service on another port
+        "https://testserver",  # scheme differs
+        "null",
+    ],
+)
+def test_cross_origin_mutation_rejected(authed: Any, origin: str) -> None:
+    resp = authed.post("/api/v1/replay/stop", headers={"Origin": origin})
     assert resp.status_code == 403
+
+
+def test_same_origin_mutation_accepted(authed: Any) -> None:
+    resp = authed.post("/api/v1/replay/stop", headers={"Origin": "http://testserver"})
+    assert resp.status_code == 409  # passed the origin and CSRF checks; nothing running
 
 
 def test_logout_revokes_session(authed: Any) -> None:

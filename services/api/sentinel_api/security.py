@@ -138,9 +138,13 @@ def _origin_allowed(request: Request, settings: Settings) -> bool:
         return True  # same-origin fetches from older browsers may omit it; CSRF token still required
     if origin in settings.allowed_origins:
         return True
-    host = urlsplit(origin).hostname or ""
-    allowed = {h.strip("[]") for h in settings.allowed_hosts}
-    return host in allowed
+    # Same origin means same scheme, host *and port* as this request. Comparing hostnames
+    # alone would trust any other local service (http://localhost:<other port>), which can
+    # also read the non-HttpOnly CSRF cookie because cookies are not port-scoped.
+    # The Host header has already been checked against ALLOWED_HOSTS by TrustedHostMiddleware.
+    parts = urlsplit(origin)
+    host_header = request.headers.get("host", "").lower()
+    return bool(host_header) and parts.scheme == request.url.scheme and parts.netloc.lower() == host_header
 
 
 def require_csrf(request: Request, session: Annotated[AnalystSession, Depends(require_session)]) -> AnalystSession:
