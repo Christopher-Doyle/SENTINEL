@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Christopher-Doyle/SENTINEL/packages/event-schema/event.schema.json",
+  "title": "SENTINEL telemetry record (envelope v1.0)",
+  "description": "One record in a JSONL line or CSV row accepted by SENTINEL imports. Unknown top-level fields are folded into `data`. The Python normaliser (services/detector/sentinel_detector/normalise.py) is authoritative and applies further checks: NFKC normalisation and case-folding of identifiers, timestamp window and clock skew, nesting depth, string and list sizes, secret redaction and a 16 KiB limit on the serialised `data` object.",
+  "type": "object",
+  "maxProperties": 100,
+  "required": ["kind"],
+  "anyOf": [{ "required": ["event_time"] }, { "required": ["timestamp"] }, { "required": ["time"] }],
+  "properties": {
+    "schema_version": {
+      "description": "Envelope version. Omit it or send \"1.0\".",
+      "enum": ["1.0", "", null]
+    },
+    "event_time": { "$ref": "#/$defs/timestamp" },
+    "timestamp": { "$ref": "#/$defs/timestamp" },
+    "time": { "$ref": "#/$defs/timestamp" },
+    "kind": {
+      "description": "Event category.",
+      "enum": ["auth.success", "auth.failure", "process.start", "network.connection", "file.access", "system.info"]
+    },
+    "actor": { "$ref": "#/$defs/identifier", "description": "User or service principal." },
+    "asset": { "$ref": "#/$defs/identifier", "description": "Host or device." },
+    "ip": {
+      "description": "Source IPv4 or IPv6 address.",
+      "type": ["string", "null"],
+      "maxLength": 64,
+      "anyOf": [{ "format": "ipv4" }, { "format": "ipv6" }, { "const": "" }, { "type": "null" }]
+    },
+    "event_id": {
+      "description": "Producer-assigned identifier. When present it is the deduplication key; otherwise the record content is.",
+      "type": ["string", "integer", "null"],
+      "maxLength": 128
+    },
+    "data": {
+      "description": "Kind-specific details, such as process, service, method, geo, destination or port.",
+      "type": ["object", "null"],
+      "maxProperties": 100,
+      "properties": {
+        "geo": { "$ref": "#/$defs/geo" }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "ISO 8601 timestamp with a timezone offset. Local times without an offset are rejected.",
+      "type": "string",
+      "maxLength": 64,
+      "format": "date-time"
+    },
+    "identifier": {
+      "description": "At most 128 characters after NFKC normalisation; control and format characters are rejected.",
+      "type": ["string", "null"],
+      "maxLength": 512
+    },
+    "geo": {
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "label": { "type": "string" }
+      },
+      "dependentRequired": { "lat": ["lon"], "lon": ["lat"] }
+    }
+  }
+}

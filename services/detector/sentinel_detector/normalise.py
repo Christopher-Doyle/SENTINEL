@@ -55,7 +55,7 @@ _SECRET_KEY_FRAGMENTS = (
     "otp",
 )
 # Linear-time patterns only (no nested quantifiers) - see ReDoS notes in
-# docs/security/coverage-matrix.md.
+# docs/security-coverage-matrix.md.
 _INLINE_SECRET = re.compile(
     r"(?i)\b(password|passwd|pwd|token|secret|api[_-]?key)(\s{0,3}[=:]\s{0,3})[^\s&;,'\"]{1,512}"
 )
