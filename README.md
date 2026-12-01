@@ -71,6 +71,17 @@ investigation.
 
 <p align="center"><img src="docs/screenshots/10-mobile-overview.png" width="260" alt="Overview on a 390px-wide phone"></p>
 
+**Interface design.**
+- **Glass and light.** Panels are frosted glass over a soft light field, and the sidebar is fluted
+  glass. The field warms while urgent incidents are open.
+- **Colour.** Every colour is an OKLCH value with a translucent border. The severity hues share one
+  lightness, so a badge's colour never makes it look more or less urgent than its rank.
+- **Type.** Titles are set in wide Mona Sans and body text in Atkinson Hyperlegible Next. Data
+  is in condensed Martian Mono. All three are bundled with the app, with no font CDN.
+- **Motion.** Moving between pages cross-fades the content and slides the navigation marker.
+  Changing icons blur from one to the next. `prefers-reduced-motion` turns all of it off.
+- **Both themes are tested.** Axe checks every page in each theme against WCAG 2.2 AA.
+
 ## Quick start
 
 **Requirements:** Python 3.12+, Node.js 22+, and Docker (for PostgreSQL 16). Everything binds to
@@ -168,6 +179,7 @@ Further reading:
 - [Architecture](docs/architecture.md): components, sequence and data model
 - [API reference](docs/api.md), plus the generated [`openapi.json`](docs/openapi.json)
 - [ADRs](docs/adr/)
+- [Software bill of materials](docs/sbom.cdx.json) (CycloneDX, from `scripts/generate_sbom.py`)
 
 **Stack:** Python 3.12+, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, React 19, TypeScript,
 Vite, Recharts, Server-Sent Events, pytest, Vitest, Playwright with axe-core, Docker Compose and
@@ -181,7 +193,7 @@ GitHub Actions.
 | Static checks | `ruff check`, `ruff format --check`, `mypy` (strict) | clean |
 | Dashboard unit | `cd apps/dashboard; npm test` | 27 passed |
 | Dashboard lint, types, build | `npm run lint; npm run typecheck; npm run build` | clean |
-| End-to-end (Playwright + axe) | `npm run e2e` | 20 passed |
+| End-to-end (Playwright + axe) | `npm run e2e` | 33 passed |
 
 Integration tests and the E2E server use the disposable `sentinel_test` database. The E2E suite runs
 the full analyst workflow:
@@ -197,8 +209,15 @@ the full analyst workflow:
 10. Download a masked report.
 11. Check the audit records.
 
-It also covers idempotent replay, browser security behaviour, WCAG 2.1 AA axe checks on every page,
-keyboard navigation and a 390px mobile layout. [CI](.github/workflows/ci.yml) runs the same
+It also covers:
+- idempotent replay and browser security behaviour;
+- rule editing with dry run;
+- live updates over the event stream;
+- the typed purge confirmation;
+- WCAG 2.2 AA axe checks on every page in both themes;
+- keyboard navigation and a 390px mobile layout.
+
+ [CI](.github/workflows/ci.yml) runs the same
 suites. The first GitHub Actions run (2026-12-01, commit `3f4ece5`) passed all four jobs: backend, dashboard, end-to-end and container image.
 
 Before release, the stack was also checked by hand from a fresh clone. `scripts/bootstrap.py` and a
@@ -254,6 +273,7 @@ Known limitations are listed in [docs/known-limitations.md](docs/known-limitatio
 
 ## Project documents
 
+[Design specification (PDF)](docs/design-spec.pdf) ·
 [Specification summary](docs/specification-summary.md) ·
 [Requirements tracker](REQUIREMENTS_TRACKER.md) ·
 [Development status](DEVELOPMENT_STATUS.md) ·
