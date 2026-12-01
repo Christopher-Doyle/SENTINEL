@@ -7,6 +7,7 @@
 A local-first security monitoring lab. It ingests authorised telemetry, runs transparent detection
 rules, correlates findings into incidents and supports the analyst workflow through to a masked report.
 
+[![CI](https://github.com/Christopher-Doyle/SENTINEL/actions/workflows/ci.yml/badge.svg)](https://github.com/Christopher-Doyle/SENTINEL/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-14a396?style=flat-square)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square)
 ![Node 22](https://img.shields.io/badge/node-22-5fa04e?style=flat-square)
@@ -198,7 +199,7 @@ the full analyst workflow:
 
 It also covers idempotent replay, browser security behaviour, WCAG 2.1 AA axe checks on every page,
 keyboard navigation and a 390px mobile layout. [CI](.github/workflows/ci.yml) runs the same
-suites. It has not yet run on GitHub, because the commits have not been pushed.
+suites. The first GitHub Actions run (2026-12-01, commit `3f4ece5`) passed all four jobs: backend, dashboard, end-to-end and container image.
 
 Before release, the stack was also checked by hand from a fresh clone. `scripts/bootstrap.py` and a
 single `docker compose up -d --build` produced a healthy stack. The same workflow then passed over
@@ -246,7 +247,6 @@ Known limitations are listed in [docs/known-limitations.md](docs/known-limitatio
 
 ## Roadmap
 
-- Run CI on GitHub and add the status badge once it passes.
 - Hash-pinned Python requirements and a dependency audit step.
 - Read-only analyst accounts with role-based access.
 - More rule types (sequence and threshold-over-baseline) with golden replay fixtures.
