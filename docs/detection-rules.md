@@ -44,14 +44,23 @@ Confidence is reported separately per rule and does not affect the score.
 ### Suppression and idempotency
 
 * `RuleContext.existing_triggers[(rule_id, entity_key)]` holds trigger times of detections
-  already stored (loaded for detections whose `window_end` is within +/- 1 day of the batch).
-  A new trigger is suppressed if any existing trigger for the same key is within the rule's
-  suppression period in either direction, so evaluation is order-independent.
+  already stored (`pipeline.build_context`: detections of the enabled rules whose `window_end` is
+  within +/- 1 day of the batch and whose actor or asset was seen in the batch, plus every
+  ST-R005 detection in that range). A new trigger is suppressed if any existing trigger for the
+  same key is strictly closer than the rule's suppression period in either direction, so
+  evaluation is order-independent.
+* ST-R002 and ST-R003 have no `suppress_seconds` parameter. Their keys include the triggering
+  event's ID and use a fixed 1 s suppression, so they emit at most one detection per success or
+  login event.
 * Detection `fingerprint = sha256("detection|<rule_id>|<key>|<trigger_id>")` is unique in the
   database; re-evaluating an overlapping window inserts nothing new (`ON CONFLICT DO NOTHING`).
 * Rules run in registry order, so ST-R001 runs before ST-R002 in the same batch
   (`run_event_rules`); ST-R001 candidates are appended to `ctx.prior_detections`.
 * Evidence is capped at `MAX_EVIDENCE = 50` events per detection.
+* A stored detection is flagged `is_demo` when any of its evidence events in the loaded rule
+  window is a demo event, or when every event inserted by the triggering batch is a demo event
+  (`pipeline.detect_and_correlate`). ST-R005 evidence is fetched separately from the rule window,
+  so its flag usually follows the triggering batch.
 
 ### Event window loading (`pipeline.load_rule_window`)
 
@@ -59,10 +68,11 @@ Rules only run for batches that inserted at least one new event. For the batch t
 `[tmin, tmax]`:
 
 * auth rules (ST-R001, ST-R002, ST-R003): `auth.success`/`auth.failure` events of the actors
-  seen in the batch's auth events, from `tmin - max(look-back)` to `tmax + 15 min`;
-* ST-R004: `process.start` events of the assets seen in the batch's process events, from
-  `tmin - look-back` to `tmax + look-back`;
-* each query is limited to 50,000 rows.
+  seen in the batch's newly inserted auth events, from `tmin - max(look-back of the enabled auth
+  rules)` to `tmax + 15 min`;
+* ST-R004: `process.start` events of the assets seen in the batch's newly inserted
+  `process.start` events, from `tmin - look-back` to `tmax + look-back`;
+* each query is limited to 50,000 rows (`MAX_RULE_WINDOW_EVENTS`), ordered by event time.
 
 Look-backs: ST-R001 and ST-R004 `window_seconds + suppress_seconds`; ST-R002
 `within_seconds + 900 s`; ST-R003 `max_gap_hours`; ST-R005 `baseline_minutes + 1` minutes.
@@ -171,7 +181,8 @@ Look-backs: ST-R001 and ST-R004 `window_seconds + suppress_seconds`; ST-R002
   any process in the window is in `LOLBINS` (`powershell.exe`, `pwsh`, `pwsh.exe`, `cmd.exe`,
   `certutil.exe`, `vssadmin.exe`, `wmic.exe`, `whoami.exe`, `net.exe`, `rundll32.exe`,
   `regsvr32.exe`, `mshta.exe`, `bitsadmin.exe`, `schtasks.exe`, `curl`, `wget`, `nc`);
-  `Privileged account` +10 when all processes ran as one privileged actor.
+  `Privileged account` +10 when the window's events that carry an actor all name the same,
+  privileged actor (events without an actor are ignored).
 * **Confidence**: 0.8 if LOLBins are present, otherwise 0.6.
 * **Evidence**: the window's process starts (last 50). The detection's `actor` is set only if
   the window has exactly one actor. `explanation.observed` = `process_starts`, `span_seconds`,
@@ -196,14 +207,15 @@ Look-backs: ST-R001 and ST-R004 `window_seconds + suppress_seconds`; ST-R002
 | `min_events` | int | 50 | 1 | 1,000,000 | events |
 | `suppress_seconds` | int | 900 | 0 | 86400 | seconds |
 
-* **Trigger**: for each minute with at least `baseline_minutes` preceding minutes:
-  `count >= min_events` and `z = (count - mean) / std >= z_threshold`, where mean and population
-  standard deviation come from the preceding `baseline_minutes` buckets. If the variance is 0,
-  `std = max(1, sqrt(mean))` (Poisson fallback).
+* **Trigger**: per batch, buckets run from `tmin - (baseline_minutes + 1)` minutes to `tmax`
+  (both truncated to the minute). For each bucket with at least `baseline_minutes` preceding
+  buckets: `count >= min_events` and `z = (count - mean) / std >= z_threshold`, where mean and
+  population standard deviation come from the preceding `baseline_minutes` buckets. If the
+  variance is 0, `std = max(1, sqrt(mean))` (Poisson fallback).
 * **Score components**: base; `Large deviation` +10 when `z >= 2 x z_threshold`.
 * **Confidence**: 0.5.
-* **Evidence**: up to 50 events from the anomalous minute. `explanation.observed` = `count`,
-  `mean`, `std`, `z`. Fingerprint uses the minute start, so re-evaluation is idempotent.
+* **Evidence**: the earliest 50 events (at most) of the anomalous minute.
+  `explanation.observed` = `count`, `mean`, `std`, `z`. Fingerprint uses the minute start, so re-evaluation is idempotent.
 * **False positives**: frequent. Imports and replays are themselves volume spikes. Dry-run is
   not available for this rule (422).
 
@@ -237,17 +249,20 @@ Incident lifecycle (`lifecycle.TRANSITIONS`): `open -> acknowledged -> investiga
 `apps/dashboard/src/pages/Rules.tsx`, API in [api.md](api.md#rules).
 
 * **Edit**: enable/disable, severity, and each parameter (the form shows the declared range and
-  default). Saving calls `PUT /api/v1/rules/{id}` with the loaded `version`; the server
-  re-validates, rejects no-op changes (400), and on a version mismatch returns 409 (the page shows
-  a conflict notice). Each save increments `rule.version`, appends a `rule_revision` row with
+  default). Saving calls `PUT /api/v1/rules/{id}` with the loaded `version`; the server merges the
+  supplied parameters into the stored configuration, re-validates (422 on an invalid value),
+  rejects no-op changes (400), and on a version mismatch returns 409 (the page shows a conflict
+  notice). Each save increments `rule.version`, appends a `rule_revision` row with
   `changed_by` and the optional note, writes `audit_log` `rule.updated` and publishes
   `rule.updated`. New detections record the `rule_version` that produced them; existing
   detections are not re-evaluated.
 * **Dry run**: `POST /api/v1/rules/{id}/dry-run` evaluates the proposed config/severity without
   storing anything. The page uses the default sample: the `full-demo` scenario, seed 42,
-  generated relative to now, with a fresh context (no suppression by stored detections). The API
-  also supports `sample: "recent"` (stored events from the hour before the latest event). For
-  ST-R002 the stored ST-R001 config is run first so priors exist.
+  generated with its 30-minute timeline ending now, with a fresh context (no suppression by
+  stored detections). The API also supports `sample: "recent"`: the actors and assets seen in the hour before the latest
+  stored event (up to 5,000 of each), whose events are loaded as in `load_rule_window` with the
+  rule's look-back. For ST-R002 the stored ST-R001 config and severity are run first on the same
+  sample so priors exist. ST-R005 cannot be dry-run (422).
 * **Restore defaults**: a client-side action that resets the form to the declared defaults and
   default severity; it takes effect only when saved, which creates a new revision.
 * **Revision history**: the page lists all revisions, newest first.
