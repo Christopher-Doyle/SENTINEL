@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from tests.conftest import TEST_TOKEN, login
+from tests.conftest import TEST_DB, TEST_OWNER_DB, TEST_TOKEN, login
 
 PROTECTED = [
     ("GET", "/api/v1/events"),
@@ -33,6 +33,88 @@ def test_health_is_public_and_versioned(app_client: Any) -> None:
     assert app_client.get("/health").json()["status"] == "ok"
     ready = app_client.get("/health/ready")
     assert ready.status_code == 200 and ready.json()["checks"]["database"] == "ok"
+
+
+def _secret_values() -> list[str]:
+    from sqlalchemy.engine import make_url
+
+    secrets = [TEST_TOKEN]
+    for url in (TEST_DB, TEST_OWNER_DB):
+        if url:
+            parsed = make_url(url)
+            secrets += [url, parsed.render_as_string(hide_password=False)]
+            if parsed.password:
+                secrets.append(str(parsed.password))
+    return secrets
+
+
+def _assert_no_secrets(*payloads: str) -> None:
+    secrets = _secret_values()
+    for text in payloads:
+        lowered = text.lower()
+        assert not any(s in text for s in secrets), "a secret value leaked into a health/system payload"
+        assert "postgresql" not in lowered and "password" not in lowered and "database_url" not in lowered
+
+
+def test_health_separates_liveness_from_readiness_and_exposes_status_without_secrets(
+    app_client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SG-05: liveness vs readiness, version, build SHA, worker status, queue depth; no secrets."""
+    from sqlalchemy.exc import OperationalError
+
+    from sentinel_api.config import VERSION
+    from sentinel_api.routers import system
+
+    runtime = app_client.app.state.runtime
+    monkeypatch.setattr(runtime.settings, "build_sha", "abc1234")
+    monkeypatch.setattr(runtime, "pending_events", 1234)
+
+    live = app_client.get("/health")
+    assert live.status_code == 200
+    assert live.json() == {"status": "ok", "version": VERSION, "build_sha": "abc1234"}
+    ready = app_client.get("/health/ready")
+    body = ready.json()
+    assert ready.status_code == 200 and body["status"] == "ready"
+    assert body["version"] == VERSION and body["build_sha"] == "abc1234"
+    assert body["checks"] == {"database": "ok", "worker": "running"}
+    assert body["queue_depth_events"] == 1234
+    assert isinstance(body["uptime_seconds"], int) and body["uptime_seconds"] >= 0
+    assert set(body) == {"status", "version", "build_sha", "checks", "queue_depth_events", "uptime_seconds"}
+    payloads = [live.text, ready.text]
+
+    def database_down() -> Any:
+        raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    # Database unavailable: readiness fails with 503; liveness never touches the database.
+    with monkeypatch.context() as m:
+        m.setattr(system, "session_scope", database_down)
+        down = app_client.get("/health/ready")
+        assert down.status_code == 503
+        assert down.json()["status"] == "degraded"
+        assert down.json()["checks"] == {"database": "unavailable", "worker": "running"}
+        still_live = app_client.get("/health")
+        assert still_live.status_code == 200 and still_live.json()["status"] == "ok"
+        payloads += [down.text, still_live.text]
+
+    # Worker degraded (e.g. retrying a lost database connection): not ready, still live.
+    with monkeypatch.context() as m:
+        m.setattr(runtime.stats, "status", "degraded")
+        degraded = app_client.get("/health/ready")
+        assert degraded.status_code == 503 and degraded.json()["checks"] == {"database": "ok", "worker": "degraded"}
+        assert app_client.get("/health").status_code == 200
+        payloads.append(degraded.text)
+
+    assert app_client.get("/health/ready").status_code == 200  # recovers once both checks pass
+
+    # The authenticated system view adds runtime detail (worker, queue, limits) - still no secrets.
+    login(app_client)
+    system_view = app_client.get("/api/v1/system")
+    info = system_view.json()
+    assert info["version"] == VERSION and info["build_sha"] == "abc1234"
+    assert info["runtime"]["worker_status"] == "running" and info["runtime"]["queue_depth_events"] == 1234
+    assert info["runtime"]["queue_capacity_events"] == runtime.settings.max_queue_events
+    payloads.append(system_view.text)
+    _assert_no_secrets(*payloads)
 
 
 def test_login_sets_hardened_cookies_and_audits(app_client: Any) -> None:
