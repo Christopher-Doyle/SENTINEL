@@ -4,7 +4,28 @@ All notable changes to SENTINEL are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - unreleased
+## [Unreleased]
+
+### Changed
+
+- Dependency updates from Dependabot, each merged after its CI run:
+  - SQLAlchemy 2.0.58 to 2.1.9. One type annotation was removed so `mypy --strict` passes on both.
+  - The runtime image moves from `python:3.12-slim` to `python:3.15-slim`.
+  - GitHub Actions: `checkout`, `setup-python`, `setup-node` and `upload-artifact` move to v7.
+  - Dashboard: `@testing-library/jest-dom` 8 and `@types/node` 26.
+- The dashboard builds on Node 26 LTS in the image and in CI. Dependabot's Node 25 proposal was
+  declined because Node 25 reached end of life on 2026-06-01.
+- CI runs the backend job on Python 3.12, the oldest supported version, and 3.15, the version the
+  image ships.
+- Dependabot skips TypeScript 7, which typescript-eslint does not support yet, and odd-numbered
+  Node images.
+
+### Fixed
+
+- The end-to-end workflow test waits for the filtered incident list before reading it, which
+  removes an intermittent failure.
+
+## [0.1.0] - 2026-12-01
 
 The first release: a local-first, explainable security monitoring lab for synthetic and explicitly
 authorised telemetry.
