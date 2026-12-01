@@ -69,8 +69,8 @@ and the [threat model](threat-model.md) cover it in more detail.
 
 ## Verification gaps
 
-- **CI has not run on GitHub yet.** The commits have not been pushed. Every suite was run locally;
-  see [the README](../README.md#testing).
+- **CI covers Linux only.** GitHub Actions runs on Ubuntu; its first run passed on 2026-12-01.
+  Windows was verified only by running every suite locally; see [the README](../README.md#testing).
 - **Untested failure paths.** There is no automated test for HTTP request smuggling (SENTINEL relies
   on uvicorn's h11 parser) or for a database restart in the middle of processing. Restart recovery
   is covered only at the routine level.
