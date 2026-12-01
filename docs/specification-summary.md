@@ -12,7 +12,7 @@ Implementation status is tracked separately in [`REQUIREMENTS_TRACKER.md`](../RE
 | Project window | 8 to 14 December 2026 (seven-day focused prototype) |
 | Budget | No paid software or services; local-first development |
 | Licence intention | MIT for original code; review dependency and model licences individually |
-| Release target | Spec: P0 items are required before v1.0.0. Owner brief: the first public release is tagged **v0.1.0** |
+| Release target | Spec: P0 items are required before v1.0.0. Owner brief: the first public release is tagged **v0.1.0**. v1.0.0 followed once every spec requirement and release gate was verified |
 
 ## 1. Purpose and scope
 
@@ -372,5 +372,6 @@ These are differences in naming or scope, not missing features. Each is recorded
   export, stats, system status, audit log, data purge and the `/health` endpoints. The schema adds
   tables for rule revisions, import jobs and rejects, replay runs, the audit log, the SSE outbox and
   sessions. See [ADR 0011](adr/0011-api-endpoints-and-tables-beyond-the-spec.md).
-- The spec states P0 items are required before v1.0.0. The owner brief sets the first public tag to
-  v0.1.0. See [ADR 0012](adr/0012-first-release-tagged-v0-1-0.md).
+- The spec states P0 items are required before v1.0.0. The owner brief set the first public tag to
+  v0.1.0 ([ADR 0012](adr/0012-first-release-tagged-v0-1-0.md)). v1.0.0 was tagged once every spec
+  requirement and release gate was verified ([ADR 0013](adr/0013-release-1-0-0.md)).

@@ -1,8 +1,7 @@
 # ADR 0012: First public release tagged v0.1.0 rather than v1.0.0
 
-Status: accepted (as implemented in `services/api/sentinel_api/config.py` `VERSION`,
-`pyproject.toml`, `apps/dashboard/package.json`, `docker-compose.yml`, `CHANGELOG.md` and the
-`v0.1.0` Git tag; records a difference listed in `docs/specification-summary.md`)
+Status: superseded by [ADR 0013](0013-release-1-0-0.md) for the version number. The v0.1.0 tag and
+its `CHANGELOG.md` entry remain as the record of the first public release.
 
 ## Context
 
@@ -28,8 +27,8 @@ this repository sets the first public tag to v0.1.0. The project follows Semanti
   `GET /api/v1/system`, in the OpenAPI document and in every exported report's `generator` field
   (`SENTINEL 0.1.0`).
 * The dashboard sidebar also displays the version.
-* A release must update the version in each place listed above; no script or test in the
-  repository checks that they agree.
+* A release must update the version in each place listed above. (Since ADR 0013,
+  `tests/unit/test_version_consistency.py` checks that they agree.)
 
 ## Alternatives considered
 
