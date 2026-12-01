@@ -10,23 +10,24 @@ deliverables that the spec lists outside the requirement table.
 
 | Status | Count |
 | --- | --- |
-| Complete | 107 |
+| Complete | 108 |
 | Implemented | 17 |
 | In progress | 2 |
-| Not started | 4 |
+| Not started | 3 |
 | Not applicable | 0 |
 | **Total** | **130** |
 
-**Completion: 82.3%**, calculated as Complete / (Total − Not applicable) = 107 / (130 − 0) = 107 / 130.
-Previous snapshots: 81.5% (106 / 130) at release preparation, 73.1% (95 / 130) earlier on 2026-12-01, and 69.2% (90 / 130) on 2026-11-30.
+**Completion: 83.1%**, calculated as Complete / (Total − Not applicable) = 108 / (130 − 0) = 108 / 130.
+Previous snapshots: 82.3% (107 / 130) after CI first passed on GitHub, 81.5% (106 / 130) at release preparation, 73.1% (95 / 130) earlier on 2026-12-01, and 69.2% (90 / 130) on 2026-11-30.
 Every row counts once, including the BR-01 summary row and its eleven step rows.
 
 By section: spec requirements (ST-*) 70 of 81 Complete (11 Implemented, 0 Not started);
-owner brief (BR-*) 31 of 37 Complete; spec release gates (SG-*) 6 of 12 Complete.
+owner brief (BR-*) 31 of 37 Complete; spec release gates (SG-*) 7 of 12 Complete.
 
 Status changes in release preparation: BR-02, BR-09.2, BR-09.4, BR-09.5, BR-09.6, BR-09.12,
 BR-10.2, BR-12, SG-02, SG-04 and SG-08 became Complete, all verified on a clean clone or by a recorded
-check. After the first push, CI passed on GitHub and BR-08 became Complete. The items still open need the owner: the GitHub release (SG-12);
+check. After the first push, CI passed on GitHub and BR-08 became Complete. The owner published the
+GitHub release for `v0.1.0` on 2026-12-01, so SG-12 became Complete. The items still open need the owner:
 permission for `.env.example` (BR-09.13); whether to publish the spec PDF (SG-09). Also open: an
 SBOM (SG-06), the ADR naming review (SG-07) and the database-restart failure scenario (SG-10).
 
@@ -271,4 +272,4 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | SG-09 | The specification itself in the repository as `docs/design-spec.pdf` (spec section 13). | Not started | Not committed; `docs/specification-summary.md` is a summary. Whether to publish the PDF is the owner's decision. |
 | SG-10 | Failure scenarios from spec section 10: database restart during processing, and extreme cardinality. | Not started | The pipeline retries transient database errors (`services/runtime.py`, `_process_with_retry`), but no test restarts the database or uses very high-cardinality data. Interrupted imports, future timestamps, empty files and huge fields are covered under BR-04, ST-F01.5, BR-06 and ST-N03.2. |
 | SG-11 | The `DEMO_MODE` setting has a defined effect (spec section 11: true for public showcase fixtures, false for owner data). | Complete | Commit `339b019`: with `DEMO_MODE=false`, `POST /api/v1/replay/start` is refused with 403 (`routers/ingest.py` `replay_start`); `test_workflow_api.py::test_replay_respects_demo_mode_and_storage_cap`. Documented in `docs/configuration.md`. The CLI `seed` command does not check it. |
-| SG-12 | Tagged GitHub release (spec section 13). | Not started | The `v0.1.0` tag is on GitHub (pushed by the owner on 2026-12-01), but no GitHub release has been published. That needs the owner's approval. |
+| SG-12 | Tagged GitHub release (spec section 13). | Complete | The owner published the [v0.1.0 release](https://github.com/Christopher-Doyle/SENTINEL/releases/tag/v0.1.0) on 2026-12-01 from the `v0.1.0` tag (commit `3f4ece5`), with notes taken from `CHANGELOG.md`. It is marked Latest. |

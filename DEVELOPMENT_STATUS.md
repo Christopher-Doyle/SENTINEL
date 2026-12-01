@@ -1,12 +1,12 @@
 # Development status
 
-_Last updated: 2026-12-01 (v0.1.0 pushed; Dependabot PRs handled; CI green)_
+_Last updated: 2026-12-01 (v0.1.0 released; Dependabot PRs handled; CI green)_
 
 ## Where things stand
 
 v0.1.0 is on GitHub: `main` (87 commits) and the `v0.1.0` tag were pushed on 2026-12-01, and
-the first GitHub Actions run passed all four jobs. No GitHub release has been published yet: the
-owner approved it, but publishing needs a signed-in GitHub session, which the AI session did not have.
+the first GitHub Actions run passed all four jobs. The owner published the
+[v0.1.0 release](https://github.com/Christopher-Doyle/SENTINEL/releases/tag/v0.1.0) the same day.
 
 The first 10 Dependabot PRs were handled the same day, and CI passed on every job afterwards
 (commit `11b2f3b`):
@@ -16,10 +16,10 @@ The first 10 Dependabot PRs were handled the same day, and CI passed on every jo
   its end-to-end failure was a race in the workflow test, now fixed).
 - Declined: #2 (Node 25, end of life on 2026-06-01). The image and CI moved to Node 26 LTS instead,
   and Dependabot closed #2 itself. #10 (TypeScript 7) cannot install because typescript-eslint
-  accepts typescript <6.1.0. Dependabot now ignores TypeScript 7 and should close #10 on its next run.
+  accepts typescript <6.1.0. Dependabot now ignores TypeScript 7, and it closed #10 itself.
 - CI now runs the backend job on Python 3.12 and 3.15.
 
-Requirements: **107 of 130 Complete (82.3%)**. See [REQUIREMENTS_TRACKER.md](REQUIREMENTS_TRACKER.md).
+Requirements: **108 of 130 Complete (83.1%)**. See [REQUIREMENTS_TRACKER.md](REQUIREMENTS_TRACKER.md).
 
 ## Verified on 2026-12-01
 
@@ -57,11 +57,9 @@ Release preparation found and fixed four bugs, each with a regression test or a 
 
 1. **Pushing.** The owner approved pushes for this work; commits use the GitHub
    `users.noreply.github.com` address, which is set in this repo's git config.
-2. **PR #10** (TypeScript 7), if Dependabot does not close it after the new ignore rule.
-3. **`.env.example`.** It was blocked by a local permission rule on `.env*` files.
+2. **`.env.example`.** It was blocked by a local permission rule on `.env*` files.
    `docs/configuration.md` documents every variable in the meantime.
-4. **Publishing the GitHub release for `v0.1.0`** (approved; needs a signed-in browser session).
-5. **Whether to add the design specification PDF** to `docs/`.
+3. **Whether to add the design specification PDF** to `docs/`.
 
 ## Next steps after release
 
