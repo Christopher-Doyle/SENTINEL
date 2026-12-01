@@ -1,8 +1,7 @@
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+// Fonts are bundled locally (no network requests): titles and subtitles, body, and data.
+import '@fontsource-variable/mona-sans/wdth.css';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/martian-mono/wdth.css';
 import './styles/tokens.css';
 import './styles/app.css';
 
