@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import type { ImportJob, Scenario } from '../api/types';
 import { Drawer, Modal } from '../components/Overlay';
 import { useToast } from '../components/Toast';
-import { DemoTag, EmptyState, ErrorState, LoadingBlock, PageHeader, Panel } from '../components/ui';
+import { DemoTag, EmptyState, ErrorState, LoadingBlock, MetaLine, PageHeader, Panel } from '../components/ui';
 import { useApi, useNow } from '../hooks/useApi';
 import { useLiveRefresh } from '../hooks/useLiveStream';
 import { formatBytes, formatDateTime, formatNumber, formatRelative, pluralise } from '../lib/format';
@@ -184,10 +184,12 @@ function ReplayPanel() {
                     <span>{r.scenario}</span>
                     <span className="tag mono">seed {r.seed}</span>
                     <span className="faint">{r.status}</span>
-                    <span className="count faint">
-                      {formatNumber(r.events_emitted)}/{formatNumber(r.events_total)} ·{' '}
-                      {formatDateTime(r.started_at)}
-                    </span>
+                    <MetaLine className="count faint">
+                      <span>
+                        {formatNumber(r.events_emitted)}/{formatNumber(r.events_total)}
+                      </span>
+                      <span>{formatDateTime(r.started_at)}</span>
+                    </MetaLine>
                   </li>
                 ))}
               </ul>

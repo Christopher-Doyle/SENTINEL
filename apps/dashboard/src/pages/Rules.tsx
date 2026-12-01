@@ -5,7 +5,7 @@ import { ApiError, api } from '../api/client';
 import type { DryRunResult, RuleDetail, Severity } from '../api/types';
 import { SEVERITIES } from '../api/types';
 import { useToast } from '../components/Toast';
-import { EmptyState, ErrorState, LoadingBlock, PageHeader, Panel, SeverityBadge } from '../components/ui';
+import { EmptyState, ErrorState, LoadingBlock, MetaLine, PageHeader, Panel, SeverityBadge } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useLiveRefresh } from '../hooks/useLiveStream';
 import { displayValue, formatDateTime, formatTime, humanise, pluralise } from '../lib/format';
@@ -393,9 +393,10 @@ export default function RulesPage() {
                     <span className="list-title" style={{ display: 'block' }}>
                       {r.name}
                     </span>
-                    <span className="list-meta">
-                      {r.enabled ? pluralise(r.detection_count, 'detection') : 'Disabled'} · v{r.version}
-                    </span>
+                    <MetaLine className="list-meta">
+                      <span>{r.enabled ? pluralise(r.detection_count, 'detection') : 'Disabled'}</span>
+                      <span>Version {r.version}</span>
+                    </MetaLine>
                   </span>
                   <SeverityBadge severity={r.severity} />
                 </button>

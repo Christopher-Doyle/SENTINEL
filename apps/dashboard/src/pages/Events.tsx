@@ -5,7 +5,7 @@ import { api, type EventFilters } from '../api/client';
 import type { EventRecord } from '../api/types';
 import { EVENT_KINDS } from '../api/types';
 import { Drawer } from '../components/Overlay';
-import { DemoTag, EmptyState, ErrorState, LoadingBlock, PageHeader, Panel } from '../components/ui';
+import { DemoTag, EmptyState, ErrorState, LoadingBlock, PageHeader, Panel, SwapIcon } from '../components/ui';
 import { useApi, useDebounced } from '../hooks/useApi';
 import { useLiveStream } from '../hooks/useLiveStream';
 import { formatDateTime, KIND_LABEL, pluralise } from '../lib/format';
@@ -226,7 +226,7 @@ export default function EventsPage() {
                 setPendingBatches(0);
               }}
             >
-              {follow ? <Pause size={15} aria-hidden /> : <Play size={15} aria-hidden />}
+              <SwapIcon swapKey={follow ? 'pause' : 'play'}>{follow ? <Pause size={15} /> : <Play size={15} />}</SwapIcon>
               {follow ? 'Pause live updates' : 'Follow live'}
             </button>
           </>

@@ -1,4 +1,4 @@
-import { ArrowRight, Database, PlayCircle, Radar } from 'lucide-react';
+import { Database, PlayCircle, Radar } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingBlock,
+  MetaLine,
   PageHeader,
   Panel,
   Score,
@@ -195,10 +196,12 @@ export function OverviewPage() {
                   intervals.
                 </p>
               </div>
-              <span className="faint" style={{ fontSize: 'var(--fs-xs)' }}>
-                {formatNumber(data.totals.events_in_range)} events in range
-                {data.totals.latest_event_time && ` · latest ${formatRelative(data.totals.latest_event_time, now)}`}
-              </span>
+              <MetaLine className="faint trace-meta">
+                <span>{formatNumber(data.totals.events_in_range)} events in range</span>
+                {data.totals.latest_event_time && (
+                  <span>Latest {formatRelative(data.totals.latest_event_time, now)}</span>
+                )}
+              </MetaLine>
             </div>
             <div className="trace-body">
               <SignalTrace series={data.series} bucketSeconds={data.bucket_seconds} />
@@ -211,7 +214,7 @@ export function OverviewPage() {
               flush
               actions={
                 <Link className="btn btn-ghost btn-sm" to="/incidents">
-                  All incidents <ArrowRight size={14} aria-hidden />
+                  View all incidents
                 </Link>
               }
             >
@@ -244,10 +247,11 @@ export function OverviewPage() {
                             <Link className="row-link" to={`/incidents/${inc.id}`}>
                               {inc.title}
                             </Link>
-                            <span className="cell-sub">
-                              {pluralise(inc.detection_count, 'detection')} · {pluralise(inc.event_count, 'event')}{' '}
+                            <MetaLine className="cell-sub">
+                              <span>{pluralise(inc.detection_count, 'detection')}</span>
+                              <span>{pluralise(inc.event_count, 'event')}</span>
                               {inc.is_demo && <DemoTag />}
-                            </span>
+                            </MetaLine>
                           </td>
                           <td>
                             <SeverityBadge severity={inc.severity} />
@@ -280,7 +284,7 @@ export function OverviewPage() {
               flush
               actions={
                 <Link className="btn btn-ghost btn-sm" to="/detections">
-                  All detections <ArrowRight size={14} aria-hidden />
+                  View all detections
                 </Link>
               }
             >
@@ -294,10 +298,11 @@ export function OverviewPage() {
                         <SeverityBadge severity={d.severity} />
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="list-title truncate">{d.title}</div>
-                          <div className="list-meta">
-                            <span className="mono">{d.rule_id}</span> · score {d.score} ·{' '}
-                            {formatRelative(d.window_end, now)}
-                          </div>
+                          <MetaLine className="list-meta">
+                            <span className="mono">{d.rule_id}</span>
+                            <span>Score {d.score}</span>
+                            <span>{formatRelative(d.window_end, now)}</span>
+                          </MetaLine>
                         </div>
                         {d.is_demo && <DemoTag />}
                       </Link>
@@ -310,7 +315,7 @@ export function OverviewPage() {
               title="Ingestion and pipeline"
               actions={
                 <Link className="btn btn-ghost btn-sm" to="/data">
-                  Data sources <ArrowRight size={14} aria-hidden />
+                  Manage data sources
                 </Link>
               }
             >
@@ -381,9 +386,10 @@ function IngestionHealth({ data, now }: { data: Overview; now: number }) {
                   {imp.filename}
                 </span>
                 <span className="faint">{imp.status}</span>
-                <span className="count">
-                  {formatNumber(imp.accepted)} ok · {formatNumber(imp.rejected)} rejected
-                </span>
+                <MetaLine className="count">
+                  <span>{formatNumber(imp.accepted)} accepted</span>
+                  <span>{formatNumber(imp.rejected)} rejected</span>
+                </MetaLine>
               </li>
             ))}
           </ul>

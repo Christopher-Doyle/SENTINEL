@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
@@ -34,7 +33,7 @@ function DetectionDrawer({ id, onClose }: { id: string; onClose: () => void }) {
         actions={
           data?.incident_id ? (
             <Link className="btn btn-sm" to={`/incidents/${data.incident_id}`}>
-              Open incident <ArrowRight size={14} aria-hidden />
+              Open incident
             </Link>
           ) : undefined
         }
