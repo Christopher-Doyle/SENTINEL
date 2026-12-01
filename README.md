@@ -189,7 +189,7 @@ GitHub Actions.
 
 | Suite | Command | Result on 2026-12-01 |
 |---|---|---|
-| Backend unit + integration | `.venv\Scripts\python -m pytest -q` | 276 passed |
+| Backend unit + integration | `.venv\Scripts\python -m pytest -q` | 320 passed |
 | Static checks | `ruff check`, `ruff format --check`, `mypy` (strict) | clean |
 | Dashboard unit | `cd apps/dashboard; npm test` | 27 passed |
 | Dashboard lint, types, build | `npm run lint; npm run typecheck; npm run build` | clean |
