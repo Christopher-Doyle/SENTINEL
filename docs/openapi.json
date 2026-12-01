@@ -3,7 +3,7 @@
   "info": {
     "title": "SENTINEL API",
     "description": "Explainable, local-first security event detection and incident triage. Defensive lab software: synthetic data by default; findings are heuristics, not attributions.",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/health": {

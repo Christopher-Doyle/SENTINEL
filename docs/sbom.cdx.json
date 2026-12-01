@@ -5,9 +5,9 @@
   "metadata": {
     "component": {
       "type": "application",
-      "bom-ref": "sentinel@0.1.0",
+      "bom-ref": "sentinel@1.0.0",
       "name": "sentinel",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "description": "Explainable, local-first security event detection and incident triage lab.",
       "licenses": [
         {

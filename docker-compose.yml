@@ -28,7 +28,7 @@ services:
   # long-running app container never holds owner (superuser) credentials.
   migrate:
     build: .
-    image: sentinel:0.1.0
+    image: sentinel:1.0.0
     restart: "no"
     depends_on:
       db:
@@ -46,7 +46,7 @@ services:
       - no-new-privileges:true
 
   app:
-    image: sentinel:0.1.0
+    image: sentinel:1.0.0
     restart: unless-stopped
     depends_on:
       db:

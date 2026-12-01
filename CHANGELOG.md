@@ -6,8 +6,58 @@ All notable changes to SENTINEL are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+The first stable release. The dashboard is redesigned, every remaining requirement that can be
+tested automatically now has a test, and the release ships with an SBOM and the design
+specification.
+
+### Added
+
+- Page transitions: moving between pages cross-fades the content, slides the navigation marker
+  and updates the breadcrumb using the View Transitions API. Browsers without it, and anyone who
+  asks for reduced motion, get instant navigation.
+- Icons that change state (the theme switch, live follow) blur out and back in.
+- `scripts/generate_sbom.py` writes a CycloneDX 1.6 SBOM to `docs/sbom.cdx.json` from the pinned
+  requirements and the dashboard lockfile, using only the standard library. CI fails when it is
+  out of date.
+- `docs/design-spec.pdf`, the design specification the requirements are traced to.
+- ADRs 0009 to 0013 record where the code departs from the specification's wording and why this
+  release is 1.0.0.
+- Backend tests (276 to 320):
+  - event time and source filters;
+  - the volume anomaly rule when enabled;
+  - no outbound network connections, checked at run time and statically;
+  - loopback-only port publishing;
+  - batching, backpressure and the 429 and 503 overload responses;
+  - recovery from database connection loss;
+  - crash and restart recovery;
+  - 20,000-actor cardinality;
+  - health endpoints that expose no secrets;
+  - version strings that agree everywhere.
+- End-to-end tests (20 to 33):
+  - rule validation, dry run, disable and re-enable;
+  - every overview panel and its table alternative;
+  - a live update arriving over the event stream without a reload;
+  - axe on every page in the light theme, with WCAG 2.2 AA rules now included;
+  - the typed purge confirmation.
+
 ### Changed
 
+- New visual design:
+  - Every colour is defined in OKLCH, with the severity hues at one shared lightness so none
+    looks louder than its rank.
+  - Panels are frosted glass on a soft ambient light field, and the sidebar is fluted glass.
+  - Borders are translucent, so they pick up whatever sits behind them.
+  - The field warms while urgent incidents are open.
+- New typefaces, bundled locally and served without a CDN:
+  - Mona Sans, set wide, for titles; Mona Sans at normal and narrow widths for subtitles and
+    labels.
+  - Atkinson Hyperlegible Next for body text.
+  - Martian Mono for data.
+- Plainer interface text: meta lines without middle dots, links named for where they go
+  ("View all incidents") instead of trailing arrows.
+- The sidebar shows the version from `package.json` instead of a hard-coded string.
 - Dependency updates from Dependabot, each merged after its CI run:
   - SQLAlchemy 2.0.58 to 2.1.9. One type annotation was removed so `mypy --strict` passes on both.
   - The runtime image moves from `python:3.12-slim` to `python:3.15-slim`.
@@ -22,6 +72,10 @@ All notable changes to SENTINEL are recorded here. The format follows
 
 ### Fixed
 
+- Restart recovery now deletes the upload copies of imports it marks interrupted, which were
+  previously left in `uploads/`.
+- Light-theme contrast: the live indicator and severity badges now meet 4.5:1 everywhere axe
+  checks them.
 - The end-to-end workflow test waits for the filtered incident list before reading it, which
   removes an intermittent failure.
 
