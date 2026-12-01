@@ -122,17 +122,17 @@ class Runtime:
         """Mark work left unfinished by a previous process as interrupted (restart safety)."""
         now = datetime.now(UTC)
         with session_scope() as db:
-            jobs = rowcount(
-                db.execute(
-                    update(ImportJob)
-                    .where(ImportJob.status.in_(("queued", "running")))
-                    .values(
-                        status="interrupted",
-                        finished_at=now,
-                        error="Interrupted by application restart. Re-importing is safe: duplicates are ignored.",
-                    )
+            interrupted = db.execute(
+                update(ImportJob)
+                .where(ImportJob.status.in_(("queued", "running")))
+                .values(
+                    status="interrupted",
+                    finished_at=now,
+                    error="Interrupted by application restart. Re-importing is safe: duplicates are ignored.",
                 )
-            )
+                .returning(ImportJob.id, ImportJob.origin)
+            ).all()
+            jobs = len(interrupted)
             runs = rowcount(
                 db.execute(
                     update(ReplayRun)
@@ -142,6 +142,10 @@ class Runtime:
             )
             if jobs or runs:
                 audit(db, "runtime.recovered", actor="system", details={"imports": jobs, "replays": runs})
+        # The upload copies of interrupted jobs are never read again; re-importing uploads a new copy.
+        for job_id, origin in interrupted:
+            if origin == "upload":
+                (self.settings.uploads_dir / f"{job_id}.part").unlink(missing_ok=True)
 
     async def _supervise(self, name: str, factory: Callable[[], Awaitable[None]]) -> None:
         delay = 1.0

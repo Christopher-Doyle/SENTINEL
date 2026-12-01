@@ -224,13 +224,25 @@ def _seed_unfinished_work(engine: Any) -> dict[str, uuid.UUID]:
 
 
 def test_app_start_after_crash_marks_unfinished_work_interrupted_and_serves(app_engine: Any) -> None:
+    from sentinel_api.config import get_settings
     from sentinel_api.main import create_app
 
     ids = _seed_unfinished_work(app_engine)
+    uploads = get_settings().uploads_dir
+    uploads.mkdir(parents=True, exist_ok=True)
+    leftovers = [uploads / f"{ids[key]}.part" for key in ("queued", "running")]
+    for path in leftovers:
+        path.write_text('{"kind": "auth.failure"}\n', encoding="utf-8")
+    unrelated = uploads / f"{uuid.uuid4()}.part"  # no job row: recovery must not guess at it
+    unrelated.write_text("{}\n", encoding="utf-8")
     with TestClient(create_app(), base_url="http://testserver") as client:
         # The lifespan ran recovery before serving any request.
         for key in ("queued", "running"):
             assert _scalar(app_engine, "SELECT status FROM import_job WHERE id = :i", i=ids[key]) == "interrupted"
+        # Their upload copies are never read again, so recovery deletes them.
+        assert not any(path.exists() for path in leftovers)
+        assert unrelated.exists()
+        unrelated.unlink()
         for key in ("replay_running", "replay_paused"):
             assert _scalar(app_engine, "SELECT status FROM replay_run WHERE id = :i", i=ids[key]) == "interrupted"
         ready = client.get("/health/ready")
