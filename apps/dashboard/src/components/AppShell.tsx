@@ -20,7 +20,8 @@ import { useApi } from '../hooks/useApi';
 import { useLiveRefresh, useLiveStream, type LiveState } from '../hooks/useLiveStream';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
-import { SyntheticFlag } from './ui';
+import { useLinkTransitions, useSettleViewTransition } from '../lib/transitions';
+import { SwapIcon, SyntheticFlag } from './ui';
 import { useToast } from './Toast';
 
 interface NavItem {
@@ -83,6 +84,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { logout } = useAuth();
   const toast = useToast();
   const { theme, toggle } = useTheme();
+  useLinkTransitions();
+  useSettleViewTransition();
 
   const urgent = useApi(
     (signal) => api.incidents({ status: ACTIVE, severity: ['critical', 'high'], limit: 1 }, signal),
@@ -107,37 +110,43 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="shell">
+    <div className="shell" data-alert={urgentCount > 0}>
+      <div className="ambient" aria-hidden />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <nav className="sidebar" aria-label="Main" data-open={navOpen}>
+      <nav className="sidebar fluted" aria-label="Main" data-open={navOpen}>
         <NavLink to="/" className="brand" end>
           <img src="/favicon.svg" width={24} height={24} alt="" />
           <span className="brand-name">SENTINEL</span>
-          <span className="brand-ver">v0.1.0</span>
+          <span className="brand-ver">v{__APP_VERSION__}</span>
         </NavLink>
         {GROUPS.map((group) => (
           <div key={group.label} className="nav">
             <div className="nav-group">{group.label}</div>
             {group.items.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
-                <span aria-hidden>{item.icon}</span>
-                {item.label}
-                {item.to === '/incidents' && urgentCount > 0 && (
-                  <span className="nav-count" aria-label={`${urgentCount} active critical or high incidents`}>
-                    {urgentCount}
-                  </span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <span className="nav-marker" aria-hidden />}
+                    <span aria-hidden>{item.icon}</span>
+                    {item.label}
+                    {item.to === '/incidents' && urgentCount > 0 && (
+                      <span className="nav-count" aria-label={`${urgentCount} active critical or high incidents`}>
+                        {urgentCount}
+                      </span>
+                    )}
+                  </>
                 )}
               </NavLink>
             ))}
           </div>
         ))}
         <div className="sidebar-foot">
-          <div className="row" style={{ gap: 6 }}>
+          <strong>
             <BookOpenCheck size={13} aria-hidden />
             Local-first lab
-          </div>
+          </strong>
           Runs on this machine only. No telemetry leaves it.
         </div>
       </nav>
@@ -164,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={toggle}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           >
-            {theme === 'dark' ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
+            <SwapIcon swapKey={theme}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</SwapIcon>
           </button>
           <button className="icon-btn" onClick={onLogout} aria-label="Sign out">
             <LogOut size={17} aria-hidden />

@@ -1,104 +1,166 @@
 /*
  * SENTINEL design tokens.
- * Dark SOC workstation: charcoal surfaces, teal as the single interactive accent,
- * cyan reserved for "live" signals, and warm hues reserved strictly for severity.
+ *
+ * Concept: a control-room partition. Chrome is fluted (reeded) glass with a soft light field
+ * behind it; work surfaces are clear frosted glass so data stays crisp. Every colour is OKLCH so
+ * lightness steps stay perceptually even. Borders are alpha lines, never solid greys.
+ *
+ * Colour roles:
+ *   iris    the single interactive accent (links, selection, primary actions)
+ *   signal  "live" only: the stream, in-progress work
+ *   warm hues are reserved strictly for severity and are tuned to equal lightness
  */
 :root {
   color-scheme: dark;
 
-  /* surfaces */
-  --bg: #0b1016;
-  --bg-sunken: #080c11;
-  --surface-1: #111922;
-  --surface-2: #17212c;
-  --surface-3: #1e2a37;
-  --line: #233140;
-  --line-strong: #2f4052;
+  /* ink and glass */
+  --ink: oklch(0.16 0.018 262);
+  --ink-deep: oklch(0.13 0.016 262);
+  --glass: oklch(0.22 0.02 262 / 0.66);
+  --glass-strong: oklch(0.24 0.021 262 / 0.86);
+  --glass-chrome: oklch(0.19 0.02 262 / 0.58);
+  --glass-solid: oklch(0.215 0.02 262);
+  --fill-1: oklch(1 0 0 / 0.035);
+  --fill-2: oklch(1 0 0 / 0.06);
+  --fill-3: oklch(1 0 0 / 0.09);
+  --sunken: oklch(0.12 0.015 262 / 0.6);
+
+  /* alpha edges */
+  --edge: oklch(1 0 0 / 0.08);
+  --edge-strong: oklch(1 0 0 / 0.14);
+  --edge-hi: oklch(1 0 0 / 0.07);
+  --flute-hi: oklch(1 0 0 / 0.055);
+  --flute-lo: oklch(0 0 0 / 0.16);
 
   /* text */
-  --text: #e6edf5;
-  --text-2: #b9c6d6;
-  --muted: #9aa8ba;
-  --faint: #8494a8; /* >= 4.5:1 on --surface-3 */
+  --text: oklch(0.95 0.008 262);
+  --text-2: oklch(0.85 0.014 262);
+  --muted: oklch(0.75 0.018 262);
+  --faint: oklch(0.69 0.02 262); /* >= 4.5:1 on --glass-strong */
 
   /* accent */
-  --accent: #14a396;
-  --accent-strong: #2cc4b5;
-  --accent-ink: #04201d;
-  --accent-wash: rgb(20 163 150 / 0.14);
-  --live: #38bdf8;
-  --live-wash: rgb(56 189 248 / 0.12);
+  --accent: oklch(0.74 0.13 285);
+  --accent-strong: oklch(0.81 0.1 285);
+  --accent-ink: oklch(0.18 0.045 285);
+  --accent-wash: oklch(0.74 0.13 285 / 0.16);
+  --accent-edge: oklch(0.74 0.13 285 / 0.42);
+  --live: oklch(0.8 0.115 205);
+  --live-wash: oklch(0.8 0.115 205 / 0.13);
+  --live-edge: oklch(0.8 0.115 205 / 0.38);
 
   /* severity (never used for decoration) */
-  --sev-critical: #ff7276;
-  --sev-high: #f28a3c;
-  --sev-medium: #e3b341;
-  --sev-low: #8fa3bc;
-  --sev-critical-wash: rgb(255 114 118 / 0.13);
-  --sev-high-wash: rgb(242 138 60 / 0.14);
-  --sev-medium-wash: rgb(227 179 65 / 0.13);
-  --sev-low-wash: rgb(143 163 188 / 0.14);
+  --sev-critical: oklch(0.72 0.17 22);
+  --sev-high: oklch(0.77 0.14 58);
+  --sev-medium: oklch(0.84 0.13 92);
+  --sev-low: oklch(0.75 0.035 262);
+  --sev-critical-wash: oklch(0.72 0.17 22 / 0.15);
+  --sev-high-wash: oklch(0.77 0.14 58 / 0.14);
+  --sev-medium-wash: oklch(0.84 0.13 92 / 0.13);
+  --sev-low-wash: oklch(0.75 0.035 262 / 0.14);
 
   /* status */
-  --ok: #3fb68b;
-  --warn: #e3b341;
-  --bad: #f0565a;
+  --ok: oklch(0.78 0.13 162);
+  --warn: oklch(0.84 0.13 92);
+  --bad: oklch(0.7 0.18 22);
 
-  /* type */
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  /* the light field behind the glass; --glow-a warms while urgent incidents are open */
+  --glow-a: oklch(0.56 0.17 285 / 0.42);
+  --glow-b: oklch(0.62 0.12 205 / 0.2);
+  --glow-c: oklch(0.45 0.1 262 / 0.3);
+  --glow-alert: oklch(0.6 0.17 32 / 0.34);
+
+  /* type: three roles plus data */
+  --font-title: 'Mona Sans Variable', 'Segoe UI Variable Display', system-ui, sans-serif;
+  --font-sub: 'Mona Sans Variable', 'Segoe UI Variable Text', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --title-stretch: 125%;
+  --sub-stretch: 100%;
+  --label-stretch: 87.5%;
+  --mono-stretch: 87.5%;
+
+  /* scale: minor third (1.2) from a 14px base */
   --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
   --fs-base: 0.875rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.25rem;
-  --fs-xl: 1.625rem;
-  --fs-kpi: 2rem;
+  --fs-md: 1.05rem;
+  --fs-lg: 1.26rem;
+  --fs-xl: 1.8rem;
+  --fs-kpi: 2.1rem;
 
-  /* geometry */
-  --radius-s: 4px;
-  --radius: 6px;
-  --radius-l: 10px;
+  /* geometry: radius follows hierarchy */
+  --radius-xs: 5px; /* badges, tags */
+  --radius-s: 7px; /* controls */
+  --radius: 9px; /* buttons, inputs, list rows */
+  --radius-l: 16px; /* panels */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --sidebar-w: 232px;
-  --topbar-h: 56px;
-  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-strong);
-  --shadow-pop: 0 18px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+  --sidebar-w: 240px;
+  --topbar-h: 58px;
+  --focus: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-strong);
+  --shadow-panel: 0 1px 0 oklch(0 0 0 / 0.2), 0 12px 32px -18px oklch(0 0 0 / 0.65);
+  --shadow-pop: 0 24px 60px -12px oklch(0 0 0 / 0.65), 0 2px 8px oklch(0 0 0 / 0.35);
+  --blur-glass: blur(16px) saturate(135%);
+  --blur-chrome: blur(22px) saturate(150%);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 340ms;
 }
 
 /* Optional light theme (toggle in the top bar); dark remains the default. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f5f8;
-  --bg-sunken: #e8ecf1;
-  --surface-1: #ffffff;
-  --surface-2: #f6f8fa;
-  --surface-3: #eceff3;
-  --line: #dbe1e8;
-  --line-strong: #c3ccd7;
-  --text: #121a23;
-  --text-2: #2e3b4a;
-  --muted: #536173;
-  --faint: #5d6a7b; /* >= 4.5:1 on --surface-3 */
-  --accent: #0b7f75;
-  --accent-strong: #0a6d65;
-  --accent-ink: #ffffff;
-  --accent-wash: rgb(11 127 117 / 0.1);
-  --live: #0278b8;
-  --live-wash: rgb(2 120 184 / 0.1);
-  --sev-critical: #c8262c;
-  --sev-high: #c25a0e;
-  --sev-medium: #8f6a00;
-  --sev-low: #50627a;
-  --sev-critical-wash: rgb(200 38 44 / 0.1);
-  --sev-high-wash: rgb(194 90 14 / 0.1);
-  --sev-medium-wash: rgb(143 106 0 / 0.1);
-  --sev-low-wash: rgb(80 98 122 / 0.1);
-  --ok: #1d8a62;
-  --shadow-pop: 0 18px 48px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.1);
+  --ink: oklch(0.955 0.007 262);
+  --ink-deep: oklch(0.93 0.009 262);
+  --glass: oklch(1 0 0 / 0.66);
+  --glass-strong: oklch(0.995 0.002 262 / 0.9);
+  --glass-chrome: oklch(0.985 0.004 262 / 0.55);
+  --glass-solid: oklch(0.99 0.003 262);
+  --fill-1: oklch(0.25 0.03 262 / 0.035);
+  --fill-2: oklch(0.25 0.03 262 / 0.06);
+  --fill-3: oklch(0.25 0.03 262 / 0.09);
+  --sunken: oklch(0.25 0.03 262 / 0.045);
+  --edge: oklch(0.25 0.03 262 / 0.1);
+  --edge-strong: oklch(0.25 0.03 262 / 0.18);
+  --edge-hi: oklch(1 0 0 / 0.75);
+  --flute-hi: oklch(1 0 0 / 0.5);
+  --flute-lo: oklch(0.25 0.03 262 / 0.06);
+  --text: oklch(0.22 0.02 262);
+  --text-2: oklch(0.34 0.022 262);
+  --muted: oklch(0.45 0.022 262);
+  --faint: oklch(0.5 0.022 262);
+  --accent: oklch(0.5 0.17 285);
+  --accent-strong: oklch(0.44 0.17 285);
+  --accent-ink: oklch(0.99 0.005 285);
+  --accent-wash: oklch(0.5 0.17 285 / 0.1);
+  --accent-edge: oklch(0.5 0.17 285 / 0.35);
+  --live: oklch(0.5 0.11 225);
+  --live-wash: oklch(0.5 0.11 225 / 0.1);
+  --live-edge: oklch(0.5 0.11 225 / 0.32);
+  --sev-critical: oklch(0.52 0.19 25);
+  --sev-high: oklch(0.53 0.14 52);
+  --sev-medium: oklch(0.52 0.11 85);
+  --sev-low: oklch(0.5 0.035 262);
+  --sev-critical-wash: oklch(0.52 0.19 25 / 0.09);
+  --sev-high-wash: oklch(0.53 0.14 52 / 0.09);
+  --sev-medium-wash: oklch(0.52 0.11 85 / 0.1);
+  --sev-low-wash: oklch(0.5 0.035 262 / 0.09);
+  --ok: oklch(0.5 0.12 162);
+  --warn: oklch(0.52 0.11 85);
+  --bad: oklch(0.52 0.19 25);
+  --glow-a: oklch(0.78 0.11 285 / 0.5);
+  --glow-b: oklch(0.85 0.08 205 / 0.45);
+  --glow-c: oklch(0.9 0.04 262 / 0.6);
+  --glow-alert: oklch(0.82 0.1 40 / 0.5);
+  --focus: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent);
+  --shadow-panel: 0 1px 0 oklch(0.25 0.03 262 / 0.04), 0 14px 34px -20px oklch(0.25 0.04 262 / 0.28);
+  --shadow-pop: 0 24px 60px -16px oklch(0.25 0.04 262 / 0.3), 0 2px 8px oklch(0.25 0.04 262 / 0.1);
 }

@@ -44,7 +44,8 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <div className="login-aside">
+      <div className="ambient" aria-hidden />
+      <div className="login-aside fluted">
         <div className="row" style={{ gap: 10 }}>
           <img src="/favicon.svg" width={28} height={28} alt="" />
           <span className="brand-name">SENTINEL</span>
