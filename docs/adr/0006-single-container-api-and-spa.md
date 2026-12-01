@@ -11,8 +11,8 @@ one-command local start.
 
 ## Decision
 
-* A multi-stage `Dockerfile` builds the dashboard with Node 22 and copies `dist/` into a Python
-  3.12-slim runtime image.
+* A multi-stage `Dockerfile` builds the dashboard with Node (26 LTS since December 2026, 22 at
+  first) and copies `dist/` into a Python slim runtime image (3.15 since December 2026, 3.12 at first).
 * FastAPI mounts `/assets` from the build and returns `index.html` for other non-API `GET`
   paths (only top-level files inside the build directory are served directly). Unknown
   `/api/*` paths return a JSON 404.

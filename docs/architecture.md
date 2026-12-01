@@ -15,7 +15,7 @@ Related documents: [detection-rules.md](detection-rules.md), [api.md](api.md), [
 | Detector library | `services/detector/sentinel_detector/` | Pure logic with no I/O. `envelope.py` (event kinds, `NormalisedEvent`, `RuleEvent`), `normalise.py` (validation, redaction, fingerprints), `rules.py` (ST-R001..ST-R005), `scoring.py` (explainable scores and severity bands), `lifecycle.py` (incident state machine, correlation predicate, export masking), `synthetic.py` (seeded scenarios). |
 | API application | `services/api/sentinel_api/main.py` | FastAPI app factory: middleware stack, routers, SPA static serving, lifespan (seed rules, print generated token, start runtime). |
 | Configuration | `config.py` | Typed `Settings` from environment / `.env` (pydantic-settings). |
-| Persistence | `db.py`, `models.py`, `services/api/migrations/` | Sync SQLAlchemy 2.0 engine and sessions; ORM models; Alembic migration `0001` owns the schema. The app never creates tables. |
+| Persistence | `db.py`, `models.py`, `services/api/migrations/` | Sync SQLAlchemy 2.1 engine and sessions; ORM models; Alembic migration `0001` owns the schema. The app never creates tables. |
 | Security | `security.py` | Owner access token, server-side sessions, CSRF + Origin check, in-memory rate limiters, security headers, body-size limits. |
 | Errors / logging | `errors.py`, `observability.py` | Canonical error envelope; JSON logs with correlation IDs and secret redaction. |
 | Routers | `routers/system.py`, `session.py`, `ingest.py`, `analysis.py` | HTTP surface (see [api.md](api.md)). |
@@ -209,7 +209,7 @@ Data lifecycle:
 * **One process, one event loop.** Uvicorn runs the FastAPI app. Synchronous endpoints and
   dependencies (most routers, `get_db`) run in Starlette's thread pool; async endpoints
   (imports, replay control, SSE, readiness) offload blocking work with `asyncio.to_thread`.
-* **Sync SQLAlchemy 2.0** (`db.py`): one engine (`pool_size=10`, `max_overflow=10`,
+* **Sync SQLAlchemy 2.1** (`db.py`): one engine (`pool_size=10`, `max_overflow=10`,
   `pool_timeout=10`, `pool_pre_ping`), `expire_on_commit=False`. Requests get a session per request
   (`get_db`); background work uses `session_scope()` (commit on success, rollback on error).
 * **Runtime topology** (`services/runtime.py`):
@@ -333,7 +333,7 @@ The two that publish ports (`db`, `app`) bind them to `127.0.0.1` only.
   and sets default privileges so tables created by the owner grant `SELECT/INSERT/UPDATE/DELETE`
   to `sentinel_app`.
 * **migrate**: builds the image from the multi-stage `Dockerfile` (`build: .`, tagged
-  `sentinel:0.1.0`; Node 22 builds the dashboard, Python 3.12-slim is the runtime),
+  `sentinel:0.1.0`; Node 26 builds the dashboard, Python 3.15-slim is the runtime),
   `restart: "no"`, started once `db` is healthy. It
   runs `python -m sentinel_api.cli migrate` with `MIGRATION_DATABASE_URL` (the owner role) and
   exits. It has the same container hardening as `app` and publishes no ports.

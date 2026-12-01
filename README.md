@@ -10,7 +10,7 @@ rules, correlates findings into incidents and supports the analyst workflow thro
 [![CI](https://github.com/Christopher-Doyle/SENTINEL/actions/workflows/ci.yml/badge.svg)](https://github.com/Christopher-Doyle/SENTINEL/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-14a396?style=flat-square)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab?style=flat-square)
-![Node 22](https://img.shields.io/badge/node-22-5fa04e?style=flat-square)
+![Node 22+](https://img.shields.io/badge/node-22%2B-5fa04e?style=flat-square)
 ![PostgreSQL 16](https://img.shields.io/badge/postgresql-16-336791?style=flat-square)
 
 [What it does](#what-it-does) · [Screenshots](#screenshots) · [Quick start](#quick-start) ·
