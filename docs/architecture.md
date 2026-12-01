@@ -167,12 +167,12 @@ Defined in `services/api/sentinel_api/models.py`, created by
 | `import_job` | One file import | FK `source_id` (cascade); `origin` upload/local; `sha256`; `status` queued/running/completed/failed/interrupted; counters |
 | `import_reject` | Rejected rows of a job | FK `import_job_id` (cascade); `line_no`, `field`, `reason`, printable `excerpt` |
 | `replay_run` | One synthetic replay | FK `source_id` (cascade); `scenario`, `seed`, `speed`, `status`, `events_total`, `events_emitted` |
-| `event` | Normalised event (immutable) | FK `source_id` (cascade); `fingerprint` unique; `raw_hash`; `data_json`, `raw_json` (JSONB, redacted); indexes on (`event_time`,`id`), (`kind`,`event_time`), (`actor`,`event_time`), (`asset`,`event_time`), `ip`, `received_at`; trigger blocks UPDATE |
+| `event` | Normalised event (immutable) | FK `source_id` (cascade); `fingerprint` unique; `raw_hash`; `data_json`, `raw_json` (JSONB, redacted); `schema_version`, `is_demo`; indexes on (`event_time`,`id`), (`kind`,`event_time`), (`actor`,`event_time`), (`asset`,`event_time`), `ip`, `received_at`, `source_id`; trigger blocks UPDATE; app role has no UPDATE/TRUNCATE |
 | `rule` | Current config of each built-in rule | PK `id` (`ST-R00x`); `version`, `enabled`, `severity`, `config_json` |
 | `rule_revision` | Rule history | FK `rule_id` (cascade); unique (`rule_id`, `version`); `changed_by`, `note` |
-| `detection` | One rule match | FK `rule_id` (no cascade); `rule_version`; `score` 0-100 (check); `explanation_json`, `score_json`; `entity_key`; `fingerprint` unique; index (`rule_id`,`entity_key`,`window_end`) |
+| `detection` | One rule match | FK `rule_id` (no cascade); `rule_version`; `score` 0-100 (check); `explanation_json`, `score_json`; `entity_key`; `fingerprint` unique; `is_demo`; indexes (`rule_id`,`entity_key`,`window_end`), `actor`, `asset`, `detected_at` |
 | `detection_event` | Evidence links | PK (`detection_id`,`event_id`); FK detection (cascade), FK event (**RESTRICT**: evidence events cannot be deleted while linked); `position` |
-| `incident` | Correlated case | `status` and `severity` checks; `risk_score`, `score_json`, `first_seen`, `last_seen`, `assignee`, `resolution`, `version` (optimistic lock), `is_demo` |
+| `incident` | Correlated case | `status` and `severity` checks; `risk_score`, `score_json`, `first_seen`, `last_seen`, `assignee`, `resolution`, `version` (optimistic lock), `is_demo`; indexes (`status`,`severity`), `last_seen` |
 | `incident_detection` | Incident membership | PK (`incident_id`,`detection_id`); `detection_id` unique (a detection belongs to one incident); both FKs cascade |
 | `incident_action` | Incident audit trail | FK `incident_id` (cascade); trigger blocks UPDATE; app role has no UPDATE/TRUNCATE |
 | `audit_log` | System audit trail | trigger blocks UPDATE and DELETE; app role has no UPDATE/DELETE/TRUNCATE |
@@ -190,7 +190,7 @@ erDiagram
     detection ||--o{ detection_event : evidence
     event ||--o{ detection_event : "referenced by"
     incident ||--o{ incident_detection : groups
-    detection ||--|| incident_detection : "member of"
+    detection ||--o| incident_detection : "member of"
     incident ||--o{ incident_action : "audit trail"
 ```
 
@@ -210,7 +210,8 @@ Data lifecycle:
   dependencies (most routers, `get_db`) run in Starlette's thread pool; async endpoints
   (imports, replay control, SSE, readiness) offload blocking work with `asyncio.to_thread`.
 * **Sync SQLAlchemy 2.1** (`db.py`): one engine (`pool_size=10`, `max_overflow=10`,
-  `pool_timeout=10`, `pool_pre_ping`), `expire_on_commit=False`. Requests get a session per request
+  `pool_timeout=10`, `pool_pre_ping`, psycopg `connect_timeout=5`), sessions with
+  `expire_on_commit=False` and `autoflush=False`. Requests get a session per request
   (`get_db`); background work uses `session_scope()` (commit on success, rollback on error).
 * **Runtime topology** (`services/runtime.py`):
   * `job_queue`: `asyncio.Queue(maxsize=MAX_PENDING_IMPORTS)`. HTTP returns 429 when full.
@@ -249,7 +250,10 @@ Data lifecycle:
   detection of ID gaps inside the retained range; see the note in
   [api.md](api.md#server-sent-events).
 * **Rate limiters** are in-process sliding windows keyed by TCP peer address (they reset on
-  restart and are not shared across processes).
+  restart and are not shared across processes): sign-in 5 per minute, imports (upload and local)
+  10 per minute, and 240 per minute for incident `PATCH`, rule `PUT` and rule dry-run
+  (`security.py`). Replay controls, purge and sign-out are not rate-limited; they still need the
+  CSRF checks.
 
 ## 5. Authentication, session and CSRF
 
@@ -258,12 +262,13 @@ Single owner, no user accounts (`security.py`, `routers/session.py`).
 1. **Access token.** `SENTINEL_ACCESS_TOKEN` (min 24 chars) if set. Otherwise, only when
    `APP_HOST` is loopback, a random token is generated at start-up and printed once to stderr;
    start-up fails on a non-loopback bind without a configured token. Only its SHA-256 is kept in
-   memory; comparison uses `hmac.compare_digest`.
+   memory (a generated token's plain text is held only until the start-up banner prints it);
+   comparison uses `hmac.compare_digest`.
 2. **Sign-in** `POST /api/v1/session {token}`: rate-limited (5/min per peer); failed attempts are
    audited (`session.login_failed`). On success a row is inserted in `analyst_session` holding
    SHA-256 hashes of a random session token and a random CSRF token, and two cookies are set:
    * `sentinel_session` - HttpOnly, SameSite=Strict, `Secure` when `COOKIE_SECURE=true`;
-   * `sentinel_csrf` - readable by JS, SameSite=Strict.
+   * `sentinel_csrf` - readable by JS, SameSite=Strict, `Secure` when `COOKIE_SECURE=true`.
    Both expire after `SESSION_TTL_MINUTES` (default 480). The CSRF token is also returned in the body.
 3. **Reads** depend on `SessionDep` (`require_session`): cookie looked up by hash; revoked or
    expired sessions get 401.
@@ -343,7 +348,8 @@ The two that publish ports (`db`, `app`) bind them to `127.0.0.1` only.
   root filesystem, `tmpfs: /tmp`, `cap_drop: ALL`, `no-new-privileges`, volume `appdata` at
   `/data`, and `./fixtures/imports` mounted read-only as `LOCAL_IMPORTS_DIR`. Published on
   `127.0.0.1:${APP_PORT:-8740}`; inside the container it binds `0.0.0.0`, which is allowed because
-  `SENTINEL_ACCESS_TOKEN` is required by compose.
+  `SENTINEL_ACCESS_TOKEN` is required by compose. Compose also sets `ALLOWED_HOSTS=127.0.0.1,localhost`
+  (no `[::1]`) and defaults `APP_ENV` to `demo`.
 * **Start-up**: the image `CMD` runs `python -m sentinel_api.cli migrate` first only if
   `MIGRATION_DATABASE_URL` is set, then `python -m sentinel_api.main` (with `DATABASE_URL`,
   `sentinel_app`). Under Compose the variable is unset in `app`, so it only serves.
@@ -351,8 +357,8 @@ The two that publish ports (`db`, `app`) bind them to `127.0.0.1` only.
   on `audit_log`, `UPDATE/TRUNCATE` on `incident_action` and `event`, and everything except
   `SELECT` on `alembic_version`. Triggers additionally block `UPDATE` on `event` and
   `incident_action` and `UPDATE/DELETE` on `audit_log` for every role.
-* **Health**: Docker `HEALTHCHECK` calls `GET /health`; `GET /health/ready` checks the
-  database and worker state.
+* **Health**: Docker `HEALTHCHECK` calls `GET /health` every 15 s; `GET /health/ready` checks the
+  database (`SELECT 1`, 5 s timeout) and worker state and answers 503 when either is degraded.
 
 Note: `sentinel_owner` is the postgres image's `POSTGRES_USER`, which is a superuser. Keeping it
 out of the serving container is what protects the append-only triggers. A standalone

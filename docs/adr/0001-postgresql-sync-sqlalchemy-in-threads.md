@@ -16,8 +16,9 @@ I/O-bound pipeline.
 * Use PostgreSQL 16 as the only datastore. Rely on its features directly: `INSERT ... ON CONFLICT
   DO NOTHING RETURNING` on unique fingerprints, `SELECT ... FOR UPDATE`, JSONB columns,
   `date_trunc`/`date_bin` for aggregates, triggers for append-only tables.
-* Use synchronous SQLAlchemy 2.0 with psycopg. Sync endpoints run in Starlette's thread pool;
-  async code calls blocking work through `asyncio.to_thread`.
+* Use synchronous SQLAlchemy 2.x with psycopg (2.1 since December 2026, 2.0 at first). Sync
+  endpoints run in Starlette's thread pool; async code calls blocking work through
+  `asyncio.to_thread`.
 * Process ingestion through bounded in-process `asyncio.Queue`s and a **single** pipeline
   consumer. Each batch (<= `BATCH_SIZE`, max 500 records) is processed by `process_batch` inside
   one `session_scope()` transaction; transient `OperationalError`s are retried (0.5 s, 1.5 s, 4 s).
