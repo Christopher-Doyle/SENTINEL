@@ -3,7 +3,7 @@
 # Build: docker compose build   (see docker-compose.yml; ports bind to 127.0.0.1 only)
 
 # ---- 1. Dashboard build -------------------------------------------------------
-FROM node:22-alpine AS dashboard
+FROM node:25-alpine AS dashboard
 WORKDIR /web
 COPY apps/dashboard/package.json apps/dashboard/package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
