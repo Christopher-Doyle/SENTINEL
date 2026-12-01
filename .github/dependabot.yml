@@ -10,6 +10,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint 8.74 accepts typescript >=4.8.4 <6.1.0, so TypeScript 7 cannot be installed yet.
+      - dependency-name: typescript
+        versions: [">=7"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -18,3 +22,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Odd-numbered Node releases never become LTS; stay on LTS lines (24, 26, 28).
+      - dependency-name: node
+        versions: [">=25 <26", ">=27 <28", ">=29 <30"]
