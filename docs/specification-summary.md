@@ -356,17 +356,21 @@ LICENSE, README and CHANGELOG present; no secrets, private data or paid services
 
 ## Where this repository differs from the spec's wording
 
-These are differences in naming or scope, not missing features. Each should eventually be recorded
-as an ADR in `docs/adr/`.
+These are differences in naming or scope, not missing features. Each is recorded as an ADR in
+`docs/adr/`.
 
 - Rules are numbered ST-R001 to ST-R005. ST-R001 to ST-R004 are spec rules 01 to 04. ST-R005 is the
   P1 volume baseline (ST-F09) and ships disabled. Rule 05 (risk score) is a scoring function rather
   than a rule, and rule 06 (ingestion limits) is configuration.
+  See [ADR 0009](adr/0009-rule-ids-and-spec-rule-mapping.md).
 - The spec's single "Detections" page is two pages: **Detections** (stored detections) and **Rules**
   (thresholds, dry-run, enable/disable, revision history). There are also **Reports** and
-  **System health** pages.
-- The API adds endpoints beyond the spec's table: session sign-in and sign-out, replay pause, resume
-  and status, local-folder import, import history, event, detection and rule detail, rule dry-run,
-  report export, stats, system status, audit log and data purge. The schema adds tables for rule
-  revisions, import jobs and rejects, replay runs, the audit log, the SSE outbox and sessions.
-- The spec states P0 items are required before v1.0.0. The owner brief sets the first public tag to v0.1.0.
+  **System health** pages. See [ADR 0010](adr/0010-dashboard-page-structure.md).
+- The API adds endpoints beyond the spec's table: session sign-in, sign-out and current session,
+  replay pause, resume and status, local-folder import and the list of local files, import history,
+  the list of sources, the detection list, event, detection and rule detail, rule dry-run, report
+  export, stats, system status, audit log, data purge and the `/health` endpoints. The schema adds
+  tables for rule revisions, import jobs and rejects, replay runs, the audit log, the SSE outbox and
+  sessions. See [ADR 0011](adr/0011-api-endpoints-and-tables-beyond-the-spec.md).
+- The spec states P0 items are required before v1.0.0. The owner brief sets the first public tag to
+  v0.1.0. See [ADR 0012](adr/0012-first-release-tagged-v0-1-0.md).
