@@ -1,14 +1,14 @@
 # Development status
 
-_Last updated: 2026-12-01 (release preparation for v0.1.0)_
+_Last updated: 2026-12-01 (v0.1.0 pushed; CI green)_
 
 ## Where things stand
 
-v0.1.0 is prepared **locally**: every milestone is implemented, verified on a clean clone and tagged
-`v0.1.0`. **Nothing has been pushed to GitHub.** Pushing and publishing the release both wait for
-the owner's approval.
+v0.1.0 is on GitHub: `main` (87 commits) and the `v0.1.0` tag were pushed on 2026-12-01, and
+the first GitHub Actions run passed all four jobs. No GitHub release has been published yet; that
+waits for the owner's approval.
 
-Requirements: **106 of 130 Complete (81.5%)**. See [REQUIREMENTS_TRACKER.md](REQUIREMENTS_TRACKER.md).
+Requirements: **107 of 130 Complete (82.3%)**. See [REQUIREMENTS_TRACKER.md](REQUIREMENTS_TRACKER.md).
 
 ## Verified on 2026-12-01
 
@@ -22,7 +22,8 @@ Requirements: **106 of 130 Complete (81.5%)**. See [REQUIREMENTS_TRACKER.md](REQ
 | `docs/openapi.json` | matches the generated schema |
 | Clean install: `scripts/bootstrap.py`, then `docker compose up -d --build` | healthy stack; one-shot migration exited 0 |
 | Workflow over HTTP on the clean stack, then an app restart | passed; data persisted; a repeat replay added 0 events |
-| Secret scan of the working tree and full history | no credentials (see the e-mail note below) |
+| Secret scan of the working tree and full history | no credentials; commit authors use the GitHub noreply address |
+| GitHub Actions, first run (commit `3f4ece5`) | passed: backend, dashboard, end-to-end and container image |
 | Pipeline benchmark | about 830–880 events/s once warm; see `docs/benchmarking.md` |
 
 Release preparation found and fixed four bugs, each with a regression test or a recorded check:
@@ -35,18 +36,16 @@ Release preparation found and fixed four bugs, each with a regression test or a 
 ## Working conventions
 
 - **Commits:** commit each small, coherent unit of work, so the history has at least 80 commits in
-  total (owner requirement; 86 at v0.1.0). Each commit builds and passes its relevant tests, and uses
+  total (owner requirement; 87 at v0.1.0). Each commit builds and passes its relevant tests, and uses
   a Conventional Commits message. Don't pad with trivial commits.
 - **Branch:** commits go to local `main`. Pushing to GitHub needs the owner's approval.
 
 ## Waiting on the owner
 
-1. **Push to `origin main`.** Pushing from this session was blocked by the local permission
-   classifier, and nothing was worked around. CI has therefore never run on GitHub.
-2. **Commit author e-mail.** The local commits use a personal e-mail address as the author, whereas
-   the existing GitHub commit uses the `users.noreply.github.com` address. Rewrite the authors
-   before pushing if that address should stay private. Rewriting changes every commit hash, so the
-   `v0.1.0` tag would need re-creating.
+1. **Pushing.** The AI session's permission check blocks `git push`, so the owner pushes. Commits
+   use the GitHub `users.noreply.github.com` address, which is set in this repo's git config.
+2. **Dependabot PRs #1–#7.** Several are major version bumps (Python 3.15, Node 25,
+   SQLAlchemy 2.1, actions v7). Each needs its CI result reviewed before it is merged.
 3. **`.env.example`.** It was blocked by a local permission rule on `.env*` files.
    `docs/configuration.md` documents every variable in the meantime.
 4. **Publishing the GitHub release for `v0.1.0`.**
