@@ -17,7 +17,7 @@ concurrency:
 # and are never used outside this workflow.
 env:
   PYTHON_VERSION: "3.12"
-  NODE_VERSION: "22"
+  NODE_VERSION: "26"
   POSTGRES_USER: sentinel_owner
   POSTGRES_PASSWORD: ci-owner-password
   SENTINEL_APP_DB_PASSWORD: ci-app-password
