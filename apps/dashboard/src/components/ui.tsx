@@ -1,8 +1,48 @@
 import { AlertTriangle, FlaskConical, Inbox, RefreshCw } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { ApiError } from '../api/client';
 import type { Severity, Status } from '../api/types';
 import { STATUS_LABEL } from '../lib/format';
+
+/**
+ * Swaps one icon for another with a blur: the outgoing glyph blurs and scales away while the
+ * incoming one blurs into focus. `swapKey` identifies which icon is showing; the first render
+ * does not animate. Reduced motion collapses the animation (see app.css).
+ */
+export function SwapIcon({ swapKey, children }: { swapKey: string; children: ReactNode }) {
+  const [current, setCurrent] = useState({ key: swapKey, node: children, animate: false });
+  const [leaving, setLeaving] = useState<{ key: string; node: ReactNode } | null>(null);
+
+  if (current.key !== swapKey) {
+    // Derive the transition from the previous render, as React recommends for prop changes.
+    setLeaving({ key: current.key, node: current.node });
+    setCurrent({ key: swapKey, node: children, animate: true });
+  }
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(null), 320);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  return (
+    <span className="swap" aria-hidden>
+      {leaving && (
+        <span key={`out-${leaving.key}`} className="swap-out">
+          {leaving.node}
+        </span>
+      )}
+      <span key={`in-${swapKey}`} className={current.animate ? 'swap-in' : undefined}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/** Parts of a meta line, separated by space rather than middle dots. */
+export function MetaLine({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={`meta-line ${className ?? ''}`}>{children}</span>;
+}
 
 export function SeverityBadge({ severity }: { severity: Severity | string }) {
   return (

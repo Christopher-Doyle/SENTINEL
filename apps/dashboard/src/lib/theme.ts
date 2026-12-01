@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { withViewTransition } from './transitions';
 
 export type Theme = 'dark' | 'light';
 const KEY = 'sentinel-theme';
@@ -25,7 +26,14 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
       // Storage may be unavailable (private mode); the theme still applies for this visit.
     }
   }, [theme]);
-  const toggle = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), []);
+  const toggle = useCallback(() => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    // Cross-fade the whole page; the attribute is set inside the update so the new snapshot has it.
+    withViewTransition(() => {
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+    }, 'theme');
+  }, [theme]);
   return { theme, toggle };
 }
 
