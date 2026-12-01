@@ -60,6 +60,9 @@ test('analyst workflow: replay to resolved incident, report and audit trail', as
     await page.getByLabel('Origin').selectOption('demo');
     await expect(page).toHaveURL(/origin=demo/);
     const critical = page.getByRole('link', { name: 'Successful login for liam.chen after password guessing' });
+    // The URL changes before the filtered list arrives; until then the imported incident with the
+    // same title is still listed, so wait for exactly one match.
+    await expect(critical).toHaveCount(1);
     await expect(critical).toBeVisible();
     const row = page.getByRole('row').filter({ has: critical });
     await expect(row.getByText('critical')).toBeVisible();
