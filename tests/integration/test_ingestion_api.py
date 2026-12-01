@@ -182,3 +182,93 @@ def test_events_cursor_pagination_and_filters(authed: Any) -> None:
     assert authed.get("/api/v1/events", params={"limit": 1000}).status_code == 400
     q = authed.get("/api/v1/events", params={"q": "user2%' OR '1'='1"}).json()["items"]
     assert q == []  # parameterised: injection text is just a literal search string
+
+
+def _z(ts: datetime) -> str:
+    return ts.isoformat().replace("+00:00", "Z")
+
+
+def test_events_since_until_and_source_filters_narrow_stored_rows(authed: Any) -> None:
+    """ST-F06.7: the API's time-range and source filters select stored rows, not just the UI."""
+    base = (datetime.now(UTC) - timedelta(minutes=30)).replace(microsecond=0)
+    times_a = [base + timedelta(seconds=60 * i) for i in range(5)]  # +0s .. +240s
+    times_b = [base + timedelta(seconds=30 + 60 * i) for i in range(4)]  # +30s .. +210s
+    file_a = [
+        {"event_time": _z(t), "kind": "system.info", "actor": f"a{i}", "asset": "host-a"} for i, t in enumerate(times_a)
+    ]
+    file_b = [
+        {"event_time": _z(t), "kind": "system.info", "actor": f"b{i}", "asset": "host-b"} for i, t in enumerate(times_b)
+    ]
+    job_a = wait_import(authed, upload(authed, "a.jsonl", jsonl(file_a)).json()["import_job_id"])
+    job_b = wait_import(authed, upload(authed, "b.jsonl", jsonl(file_b)).json()["import_job_id"])
+    assert job_a["accepted"] == 5 and job_b["accepted"] == 4
+    src_a, src_b = job_a["source_id"], job_b["source_id"]
+    assert src_a != src_b
+
+    def actors(**params: Any) -> set[str]:
+        resp = authed.get("/api/v1/events", params={"limit": 200, **params})
+        assert resp.status_code == 200, resp.text
+        return {e["actor"] for e in resp.json()["items"]}
+
+    everything = {f"a{i}" for i in range(5)} | {f"b{i}" for i in range(4)}
+    assert actors() == everything
+    # source_id: only that source's rows; an unknown source matches nothing.
+    assert actors(source_id=src_a) == {f"a{i}" for i in range(5)}
+    assert actors(source_id=src_b) == {f"b{i}" for i in range(4)}
+    assert actors(source_id="00000000-0000-0000-0000-000000000000") == set()
+    # since/until are inclusive bounds on event_time (a2 sits exactly on base+120s).
+    cut = base + timedelta(seconds=120)
+    assert actors(since=_z(cut)) == {"a2", "a3", "a4", "b2", "b3"}
+    assert actors(until=_z(cut)) == {"a0", "a1", "a2", "b0", "b1"}
+    assert actors(since=_z(base + timedelta(seconds=60)), until=_z(base + timedelta(seconds=150))) == {
+        "a1",
+        "a2",
+        "b1",
+        "b2",
+    }
+    # Combined with a source, and with a non-UTC offset meaning the same instant.
+    plus2 = (cut + timedelta(hours=2)).isoformat().replace("+00:00", "+02:00")
+    assert actors(source_id=src_b, since=plus2) == {"b2", "b3"}
+    # A window after every stored row is empty; since > until is refused.
+    assert actors(since=_z(base + timedelta(minutes=10))) == set()
+    assert authed.get("/api/v1/events", params={"since": _z(cut), "until": _z(base)}).status_code == 400
+
+
+def test_volume_anomaly_rule_when_enabled_stores_detections(authed: Any) -> None:
+    """ST-F09.3: enabling ST-R005 makes the ingestion pipeline store volume-spike detections."""
+    rule = authed.get("/api/v1/rules/ST-R005").json()
+    assert rule["enabled"] is False  # disabled by default
+    resp = authed.put("/api/v1/rules/ST-R005", json={"version": rule["version"], "enabled": True})
+    assert resp.status_code == 200 and resp.json()["enabled"] is True
+
+    spike = (datetime.now(UTC) - timedelta(minutes=5)).replace(second=0, microsecond=0)
+    records: list[dict[str, Any]] = []
+    for m in range(40, 0, -1):  # 40 quiet baseline minutes, 2 events each
+        minute = spike - timedelta(minutes=m)
+        records += [
+            {
+                "event_id": f"base-{m}-{k}",
+                "event_time": _z(minute + timedelta(seconds=10 + 20 * k)),
+                "kind": "system.info",
+            }
+            for k in range(2)
+        ]
+    records += [  # then 120 events inside one minute
+        {
+            "event_id": f"spike-{k}",
+            "event_time": _z(spike + timedelta(seconds=k % 60, microseconds=k)),
+            "kind": "system.info",
+        }
+        for k in range(120)
+    ]
+    job = wait_import(authed, upload(authed, "volume.jsonl", jsonl(records)).json()["import_job_id"])
+    assert job["status"] == "completed" and job["accepted"] == 200
+
+    body = authed.get("/api/v1/detections", params={"rule_id": "ST-R005"}).json()
+    assert body["total"] == 1
+    det = body["items"][0]
+    assert det["rule_id"] == "ST-R005" and det["is_demo"] is False
+    assert datetime.fromisoformat(det["window_start"]) == spike
+    assert det["explanation"]["observed"]["count"] == 120 and det["explanation"]["observed"]["mean"] == 2
+    assert det["evidence_count"] > 0 and det["incident_id"] is not None
+    assert {d["rule_id"] for d in authed.get("/api/v1/detections").json()["items"]} == {"ST-R005"}
