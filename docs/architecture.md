@@ -338,11 +338,11 @@ The two that publish ports (`db`, `app`) bind them to `127.0.0.1` only.
   and sets default privileges so tables created by the owner grant `SELECT/INSERT/UPDATE/DELETE`
   to `sentinel_app`.
 * **migrate**: builds the image from the multi-stage `Dockerfile` (`build: .`, tagged
-  `sentinel:0.1.0`; Node 26 builds the dashboard, Python 3.15-slim is the runtime),
+  `sentinel:1.0.0`; Node 26 builds the dashboard, Python 3.15-slim is the runtime),
   `restart: "no"`, started once `db` is healthy. It
   runs `python -m sentinel_api.cli migrate` with `MIGRATION_DATABASE_URL` (the owner role) and
   exits. It has the same container hardening as `app` and publishes no ports.
-* **app**: runs the same `sentinel:0.1.0` image. It starts only after `migrate` has exited successfully
+* **app**: runs the same `sentinel:1.0.0` image. It starts only after `migrate` has exited successfully
   (`condition: service_completed_successfully`) and receives only `DATABASE_URL` (`sentinel_app`),
   never `MIGRATION_DATABASE_URL`. Runs as system user `sentinel` (uid 10001), `read_only: true`
   root filesystem, `tmpfs: /tmp`, `cap_drop: ALL`, `no-new-privileges`, volume `appdata` at

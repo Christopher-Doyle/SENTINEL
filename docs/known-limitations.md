@@ -1,6 +1,6 @@
 # Known limitations
 
-These limitations and trade-offs are known as of v0.1.0. Most were found in code and security
+These limitations and trade-offs are known as of v1.0.0. Most were found in code and security
 reviews and are deliberate for a single-owner local lab. The rest are recorded as future work.
 Where a limitation has a security angle, the [security coverage matrix](security-coverage-matrix.md)
 and the [threat model](threat-model.md) cover it in more detail.
@@ -59,11 +59,20 @@ and the [threat model](threat-model.md) cover it in more detail.
   equivalent SQL.
 - **Inconsistent status codes.** Missing import consent returns 422 for an upload but 400 for a
   local-file import.
+- **A batch lost to a long database outage leaves its import "completed".** If the database stays
+  unreachable through every retry, that batch is dropped. The import still finishes as
+  `completed`, with the error "Database unavailable; batch not stored." and a lower accepted count.
+  Re-importing the file fills the gap, because duplicates are ignored.
+- **Reported queue depth can exceed the limit by one batch.** `queue_depth_events` also counts the
+  batch the worker is processing, so it can read up to `MAX_QUEUE_EVENTS + BATCH_SIZE`. The queue
+  itself never holds more than `MAX_QUEUE_EVENTS`.
 
 ## Supply chain
 
 - Python requirements are pinned by version, not by hash, and CI has no Python vulnerability audit.
   It does run `npm audit` for production dependencies.
+- The SBOM (`docs/sbom.cdx.json`) lists Python packages without licences, because requirements
+  files do not record them. npm packages carry the licence from the lockfile.
 - Base images and GitHub Actions are pinned by tag, not by digest or SHA. Dependabot watches all of
   them.
 
@@ -72,11 +81,15 @@ and the [threat model](threat-model.md) cover it in more detail.
 - **CI covers Linux only.** GitHub Actions runs on Ubuntu; its first run passed on 2026-12-01.
   Windows was verified only by running every suite locally; see [the README](../README.md#testing).
 - **Untested failure paths.** There is no automated test for HTTP request smuggling (SENTINEL relies
-  on uvicorn's h11 parser) or for a database restart in the middle of processing. Restart recovery
-  is covered only at the routine level.
-- **Partial accessibility checks.** Axe checks run against WCAG 2.1 AA in the dark theme only. The
-  optional light theme has not been audited.
+  on uvicorn's h11 parser).
+- **The database restart is simulated.** The tests kill the pipeline's own database connection
+  mid-batch with `pg_terminate_backend`, and make every retry fail for the outage case. They never
+  restart the Postgres container, because that would disrupt the shared test database.
+- **The egress test sees only Python sockets.** libpq opens its own sockets, which go only to the
+  configured database on loopback.
+- **Automated accessibility checks are not an audit.** Axe runs on every page in both themes with
+  the WCAG 2.2 AA rule set. No screen-reader or manual audit has been done.
 - **Limited benchmarking.** Pipeline throughput has been measured on one laptop only, and the HTTP
   import path has not been benchmarked. See [benchmarking.md](benchmarking.md).
-- **Bundle size.** The dashboard's main JavaScript chunk is about 757 KB minified (224 KB gzipped)
+- **Bundle size.** The dashboard's main JavaScript chunk is about 759 KB minified (222 KB gzipped)
   because the charting library loads eagerly.

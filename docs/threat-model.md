@@ -1,6 +1,6 @@
 # SENTINEL threat model
 
-Status: describes the code as of version 0.1.0 (`services/api/sentinel_api/config.py` `VERSION`).
+Status: describes the code as of version 1.0.0 (`services/api/sentinel_api/config.py` `VERSION`).
 First written at commit `157c5cc` (2026-12-01); controls and residual risks re-checked against the
 code at commit `3ad888b` (2026-12-01).
 Companion document: [`security-coverage-matrix.md`](security-coverage-matrix.md) maps attack classes to
