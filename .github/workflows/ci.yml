@@ -29,8 +29,13 @@ env:
 
 jobs:
   backend:
-    name: Backend (ruff, mypy, pytest)
+    # 3.12 is the oldest supported version; 3.15 is the one the container image ships.
+    name: Backend, Python ${{ matrix.python }} (ruff, mypy, pytest)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
     timeout-minutes: 20
     services:
       postgres:
@@ -47,7 +52,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - name: Create app role and test database
