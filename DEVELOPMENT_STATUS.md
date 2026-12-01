@@ -36,7 +36,7 @@ Requirements: **108 of 130 Complete (83.1%)**. See [REQUIREMENTS_TRACKER.md](REQ
 | Secret scan of the working tree and full history | no credentials; commit authors use the GitHub noreply address |
 | GitHub Actions, first run (commit `3f4ece5`) | passed: backend, dashboard, end-to-end and container image |
 | GitHub Actions after the Dependabot merges (commit `11b2f3b`) | passed: backend on Python 3.12 and 3.15, dashboard, end-to-end and container image |
-| Local checks after the Dependabot merges | dashboard lint, typecheck, 27 Vitest tests and build passed; backend unit tests passed on SQLAlchemy 2.1. Integration tests ran only in CI because Docker Desktop failed to start locally. |
+| Local checks after the Dependabot merges | 276 backend tests passed (unit and integration, SQLAlchemy 2.1.9); dashboard lint, typecheck, 27 Vitest tests and build passed; 20 end-to-end tests passed |
 | Pipeline benchmark | about 830–880 events/s once warm; see `docs/benchmarking.md` |
 
 Release preparation found and fixed four bugs, each with a regression test or a recorded check:
