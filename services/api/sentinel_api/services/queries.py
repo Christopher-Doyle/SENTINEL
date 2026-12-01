@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, and_, case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from sentinel_api.errors import DomainError, not_found
@@ -85,7 +85,7 @@ def list_events(
     until: datetime | None,
     q: str | None,
 ) -> tuple[list[dict[str, Any]], str | None]:
-    stmt: Select[Any] = select(Event, Source.label).join(Source, Source.id == Event.source_id)
+    stmt = select(Event, Source.label).join(Source, Source.id == Event.source_id)
     if kind:
         stmt = stmt.where(Event.kind == kind)
     if actor:
