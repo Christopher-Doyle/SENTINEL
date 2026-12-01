@@ -1,6 +1,6 @@
 # Requirements tracker
 
-Snapshot date: **2026-12-01** (code prepared for v1.0.0). Requirement IDs ST-F01..ST-F09 and ST-N01..ST-N03 are the design
+Snapshot date: **2026-12-01** (v1.0.0 released, commit `e0fc73f`). Requirement IDs ST-F01..ST-F09 and ST-N01..ST-N03 are the design
 specification's own (summary: [`docs/specification-summary.md`](docs/specification-summary.md)).
 Each spec requirement is broken into numbered acceptance criteria drawn from the spec text
 (sections 02 to 13). BR-xx rows come from the owner's brief. SG-xx rows are release gates and
@@ -277,4 +277,4 @@ None of these checks has run on GitHub Actions yet. All commits are local.
 | SG-09 | The specification itself in the repository as `docs/design-spec.pdf` (spec section 13). | Complete | `docs/design-spec.pdf`, the owner's copy of the specification, added with the owner's approval (`a45c133`). |
 | SG-10 | Failure scenarios from spec section 10: database restart during processing, and extreme cardinality. | Complete | `tests/integration/test_failure_scenarios.py`: a batch whose own database connection is killed with `pg_terminate_backend` just before commit (twice) is retried with no loss or duplication; an outage outlasting every retry fails one batch, the worker carries on and a re-import fills exactly the gap; 20,000 events with 20,000 distinct actors and assets complete in under 60 s with rule state bounded per batch. The Postgres container itself is not restarted (see `docs/known-limitations.md`). |
 | SG-11 | The `DEMO_MODE` setting has a defined effect (spec section 11: true for public showcase fixtures, false for owner data). | Complete | Commit `339b019`: with `DEMO_MODE=false`, `POST /api/v1/replay/start` is refused with 403 (`routers/ingest.py` `replay_start`); `test_workflow_api.py::test_replay_respects_demo_mode_and_storage_cap`. Documented in `docs/configuration.md`. The CLI `seed` command does not check it. |
-| SG-12 | Tagged GitHub release (spec section 13). | Complete | The owner published the [v0.1.0 release](https://github.com/Christopher-Doyle/SENTINEL/releases/tag/v0.1.0) on 2026-12-01 from the `v0.1.0` tag (commit `3f4ece5`), with notes taken from `CHANGELOG.md`. It is marked Latest. |
+| SG-12 | Tagged GitHub release (spec section 13). | Complete | The owner published the [v0.1.0 release](https://github.com/Christopher-Doyle/SENTINEL/releases/tag/v0.1.0) on 2026-12-01 from the `v0.1.0` tag (commit `3f4ece5`), then the [v1.0.0 release](https://github.com/Christopher-Doyle/SENTINEL/releases/tag/v1.0.0) the same day from the `v1.0.0` tag (commit `e0fc73f`, CI passed). v1.0.0 is marked Latest. Both sets of notes were taken from `CHANGELOG.md`. |
