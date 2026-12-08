@@ -1,5 +1,5 @@
 # Runtime dependencies (pinned in requirements.txt via `pip freeze`)
-fastapi>=0.115,<1
+fastapi>=0.165.2,<1
 uvicorn>=0.32,<1
 sqlalchemy>=2.1.9,<2.2
 alembic>=1.14,<2
