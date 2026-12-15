@@ -5,15 +5,14 @@ annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
 click==8.5.1
-colorama==0.4.6 ; sys_platform == "win32"
 fastapi==0.165.0
 h11==0.16.0
 idna==3.20
 mako==1.4.3
 markupsafe==3.0.4
 opentelemetry-api==1.45.2
-psycopg[binary]==3.3.9
-psycopg-binary==3.3.9
+psycopg[binary]==3.3.10
+psycopg-binary==3.3.10
 pydantic==2.14.4
 pydantic-core==2.50.5
 pydantic-settings==2.16.3
@@ -23,5 +22,4 @@ sqlalchemy==2.1.9
 starlette==1.10.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
-tzdata==2026.6 ; sys_platform == "win32"
 uvicorn==0.55.0
